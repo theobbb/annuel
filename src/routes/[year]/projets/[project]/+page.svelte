@@ -8,6 +8,8 @@
 	import { use_seed } from '$lib/store/seed-ctx.svelte.js';
 	import Lightbox, { type LightboxItem } from './lightbox.svelte';
 	import { url_query_param } from '$lib/utils/url.js';
+	import Header from '$lib/ui/components/header.svelte';
+	import Markdown from '$lib/ui/markdown.svelte';
 
 	const { data } = $props();
 
@@ -104,17 +106,18 @@
 	}
 </script>
 
-<RecordHeader back_href="/{page.params.year}/projets" description={project.description || ''}>
-	{#snippet title()}
-		<div>
-			{project.name}
-		</div>
-	{/snippet}
+<Header title={project.name} />
+
+<!-- <RecordHeader
+	back_href="/{page.params.year}/projets"
+	description={project.description || ''}
+	title={project.name}
+>
+
 
 	{#snippet aside()}
 		<div class="">
 			<div class="mb-16">
-				<!-- <div class="mb-1">Finissant.e.s</div> -->
 				<div class="mb-1 border-b pb-0.5"><div class="text-muted">Projet par</div></div>
 				{#each project.expand.students as student}
 					<div><Student {student} /></div>
@@ -155,12 +158,65 @@
 			{/if}
 		</div>
 	</div>
-</RecordHeader>
+</RecordHeader> -->
 
-<div class="grid grid-cols-5 gap-gap">
-	{#each files as { file, meta, index }}
-		<File {project} {file} {meta} {index} onclick={(index) => goto_file(index)} />
-	{/each}
+<div class="grid grid-cols-[16rem_1fr_16rem] gap-8 text-sm">
+	<div class=" mt-12">
+		<div class="sticky top-24">
+			<div class="">
+				<div class="mb-16">
+					<div class="mb-1 border-b pb-0.5"><div class="text-muted">Projet par</div></div>
+					{#each project.expand.students as student}
+						<div><Student {student} /></div>
+					{/each}
+				</div>
+			</div>
+			<div class={['leading-tight text-balance sm:max-md:max-w-lg']}>
+				<Markdown text={project.description || ''} />
+			</div>
+		</div>
+	</div>
+	<div>
+		<div class="grid grid-cols-5 gap-gap">
+			{#each files as { file, meta, index }}
+				<File {project} {file} {meta} {index} onclick={(index) => goto_file(index)} />
+			{/each}
+		</div>
+	</div>
+	<div>
+		<div class="sticky top-24 mt-12">
+			<div class="col-span-2">
+				{#if project.session}
+					{@const [session_year, session_season] = project.session.split('.')}
+					<div>
+						<div class=" text-muted">Session</div>
+						<div>
+							{seasons[Number(session_season)]}
+							20{session_year}
+						</div>
+					</div>
+				{/if}
+			</div>
+
+			<div class="col-span-2">
+				{#if project.class}
+					<div>
+						<div class=" text-muted">Cours</div>
+						<div>{project.class}</div>
+					</div>
+				{/if}
+			</div>
+			<div class="col-span-2">
+				{#if project.teacher}
+					<div>
+						<div class=" text-muted">Professeur.e</div>
+
+						<div>{project.teacher}</div>
+					</div>
+				{/if}
+			</div>
+		</div>
+	</div>
 </div>
 
 <Lightbox {project} {files} />

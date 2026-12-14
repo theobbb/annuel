@@ -9,8 +9,9 @@
 	let {
 		scroll_top = $bindable(true),
 		class: cx,
+		title,
 		children
-	}: { scroll_top?: boolean; class?: ClassValue; children?: Snippet } = $props();
+	}: { scroll_top?: boolean; title?: string; class?: ClassValue; children?: Snippet } = $props();
 
 	//let scroll_top = $state(true);
 	let sentinel: HTMLDivElement;
@@ -41,23 +42,29 @@
 <div bind:this={sentinel}></div>
 <header
 	class={[
-		'grid-10 sticky top-0 z-100 -mx-gap mt-1.5 h-8.5 items-center gap-y-2! border-b bg-background px-gap whitespace-nowrap lg:mt-3 lg:h-9.5 lg:gap-x-gap',
-		scroll_top ? ' border-transparent' : '',
+		'grid-10 sticky top-0 z-100 -mx-gap items-center gap-y-2! bg-background px-gap py-2.5 whitespace-nowrap lg:gap-x-gap',
 		'ease transition-[border,translate] duration-400',
 		cx
 	]}
 >
-	<div class="col-span-3 row-start-1 md:col-span-2">
+	<div class="col-span-4 flex items-center gap-6 text-sm uppercase">
+		<div class="tabular-nums">2026</div>
+		<a href="/{page.params.year}/projets">Projets</a>
+		<a href="/{page.params.year}/finissant-es">Finissant.es</a>
+	</div>
+	<div class="col-span-2 -my-2 text-center text-2xl">
+		{#if title}
+			<h1>{title}</h1>
+		{:else}
+			<a class="uppercase" href="/{page.params.year}">Annuel de design</a>
+		{/if}
+	</div>
+
+	<!-- <div class="col-span-3 row-start-1 md:col-span-2">
 		<a class="-mx-2 -my-1 px-2 py-1" href="/{page.params.year}">
 			<span class="">Annuel</span>
 
 			<span class="max-sm:hidden- max-[23rem]:hidden">de design</span>
-			<!-- {page.params.year?.slice(-2)} -->
-			<!-- <span class="md:hidden">
-					A.{#if page.params.year}
-						{page.params.year?.slice(-2)}
-					{/if}
-				</span> -->
 		</a>
 	</div>
 	{#if page.params.year}
@@ -66,6 +73,6 @@
 		>
 			<Tabs />
 		</div>
-	{/if}
+	{/if} -->
 	{@render children?.()}
 </header>

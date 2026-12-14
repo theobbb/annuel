@@ -11,8 +11,12 @@
 	const socials: Social[] = $derived((student.socials as Social[]) || []);
 </script>
 
-<RecordHeader back_href="/{page.params.year}/finissant-es" description={student.description || ''}>
-	{#snippet title()}
+<RecordHeader
+	back_href="/{page.params.year}/finissant-es"
+	description={student.description || ''}
+	title="{student.first_name} {student.last_name}"
+>
+	<!-- {#snippet title()}
 		<div>
 			{student.first_name}
 			{student.last_name}
@@ -20,7 +24,7 @@
 				<sup>{student.pronouns}</sup>
 			{/if}
 		</div>
-	{/snippet}
+	{/snippet} -->
 
 	{#snippet aside()}
 		<div class="mt-1.5 mb-16">

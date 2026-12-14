@@ -13,7 +13,7 @@
 </script>
 
 <div
-	class="mx-gap text-base leading-normal antialiased selection:bg-accent selection:text-black lg:text-lg"
+	class="mx-page-x text-base leading-normal antialiased selection:bg-accent selection:text-black"
 >
 	<div class="mx-auto grid min-h-svh w-full max-w-480 grid-rows-[1fr_auto]">
 		<div class="">

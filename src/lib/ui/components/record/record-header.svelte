@@ -12,13 +12,11 @@
 		children
 	}: {
 		back_href: string;
-		title: Snippet;
+		title: string;
 		description: string;
 		aside: Snippet;
 		children: Snippet;
 	} = $props();
-
-	const long_description = $derived(description?.length > 200);
 
 	let has_history = $state(false);
 
@@ -36,7 +34,7 @@
 	const desc_len = $derived(Math.floor(description?.length / 100));
 </script>
 
-<Header></Header>
+<Header {title}></Header>
 <div class="grid-10 mt-16 mb-12 min-h-[calc(100svh-27rem)] lg:mt-24 lg:mb-16">
 	<div class="col-span-4 lg:col-span-2">
 		<a
@@ -50,9 +48,9 @@
 	</div>
 
 	<div class={['col-span-10  text-pretty lg:col-span-6 lg:col-start-3 xl:col-span-5']}>
-		<h2 class="mb-8 max-w-md leading-tight text-balance">
+		<!-- <h2 class="mb-8 max-w-md leading-tight text-balance">
 			{@render title()}
-		</h2>
+		</h2> -->
 		<div
 			class={[
 				'leading-snug text-pretty sm:max-md:max-w-lg',

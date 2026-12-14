@@ -16,6 +16,10 @@
 
 @theme {
 	--spacing-gap: calc(var(--spacing) * 6.5);
+	--spacing-page-x: calc(var(--spacing) * 4);
+
+	--container-aside: 12rem;
+	--container-main: min(calc(100vw - var(--container-aside)));
 
 	--color-background: rgb(255, 255, 255);
 	--color-foreground: var(---foreground);

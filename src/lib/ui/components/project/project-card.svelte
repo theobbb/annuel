@@ -10,21 +10,20 @@
 	const year = $derived(page.params.year);
 </script>
 
-<div class={['relative']}>
-	<div class="group/card relative flex flex-col">
-		<a
-			class="peer absolute inset-0"
-			href="/{year}/projets/{project.id}"
-			aria-label="link to {project.name}"
-		></a>
-
+<div class={['group/card relative h-full pb-6']}>
+	<a
+		class="peer absolute -inset-2 border not-group-hover/card:opacity-0"
+		href="/{year}/projets/{project.id}"
+		aria-label="link to {project.name}"
+	></a>
+	<div class="flex flex-col">
 		<div class=" pointer-events-none relative">
 			<ProjectThumbnail {project} />
-			<ArrowHover />
+			<!-- <ArrowHover /> -->
 		</div>
 
 		<div class="mt-2 pr-4 leading-tight text-balance lg:mt-2.5">
-			<div class="pointer-events-none group-hover/card:underline">
+			<div class="group-hover/card:underline- pointer-events-none">
 				{project.name}
 			</div>
 		</div>

@@ -2,7 +2,20 @@ import { pocketbase } from '$lib/pocketbase';
 import type { MembersRecord, MemberRolesRecord, SponsorsRecord } from '$lib/pocketbase.types';
 
 export async function load({ params }) {
-	const [members, member_roles, sponsors] = await Promise.all([
+	const [projects, students, members, member_roles, sponsors] = await Promise.all([
+		pocketbase.collection('projects').getFullList({
+			filter: `year = "${params.year}" && draft = false`,
+			expand: 'students',
+			fields:
+				'files, id, name, thumbnail, files, students, expand.students.id, expand.students.first_name, expand.students.last_name, expand.students.program, meta_files',
+			requestKey: `projects-${params.year}`,
+			sort: 'name'
+		}),
+		pocketbase.collection('students').getFullList({
+			filter: `year = "${params.year}" && draft = false`,
+			sort: 'last_name',
+			fields: 'id,first_name,last_name,pronouns,program,headshot'
+		}),
 		pocketbase.collection('members').getFullList<MembersRecord>({
 			sort: 'name',
 			filter: `year = "${params.year}"`,
@@ -23,5 +36,5 @@ export async function load({ params }) {
 			fields: 'headshot,id'
 		})*/
 
-	return { members, member_roles, sponsors };
+	return { projects, students, members, member_roles, sponsors };
 }

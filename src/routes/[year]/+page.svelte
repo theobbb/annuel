@@ -27,10 +27,18 @@
 	<div class="col-span-full mt-16 text-right md:hidden">
 		<a href="/archives">Archives(+)</a>
 	</div>
+	<div class="col-span-2 mt-100 mr-12 max-w-50 text-sm leading-[110%]">
+		<!-- <div class="mb-2 uppercase">Projets</div> -->
+		{#each data.projects as project}
+			<div class="truncate">
+				{project.name}
+			</div>
+		{/each}
+	</div>
 	<div class="col-span-full min-h-[calc(100svh-30rem)] max-lg:mt-8 lg:col-span-6 lg:col-start-3">
 		<div>
 			<div
-				class="col-span-full -mx-0.5 text-[10vw] leading-[100%] tracking-[-2%] sm:text-[5vw]
+				class="col-span-full -mx-0.5 text-center text-[10vw] leading-[100%] tracking-[-2%] sm:text-[5vw]
 				lg:text-[clamp(2rem,3.6vw,4.6rem)]"
 			>
 				Une exposition
@@ -41,27 +49,41 @@
 				<br class="sm:hidden" />
 				<span class="inline-block text-right max-sm:w-full">de l’UQAM</span>
 			</div>
-			<div class="mt-16 grid gap-gap leading-[1.2] sm:grid-cols-2">
+			<!-- <div class="mt-16 grid gap-gap leading-[1.2] sm:grid-cols-2">
 				<div class="">Vernissage le 06 mai 2026 <br />à partir de 18h</div>
 				<div>Exposition du 07 au 20 mai 2026 <br /> Entrée libre, de 12h à 18h</div>
-			</div>
+			</div> -->
 		</div>
+		<div
+			class="@container relative col-span-full aspect-video overflow-hidden max-lg:-mx-gap md:mt-24 lg:col-span-6 lg:col-start-3"
+		>
+			<Video {data} />
+		</div>
+		<div class="mt-4"><Text /></div>
+		<div class="mt-24"><Members /></div>
+		<div class="mt-24 mb-36 md:mb-48"><Sponsors /></div>
 	</div>
+	<div class="col-span-2 mt-100 ml-4 text-sm leading-[110%]">
+		<!-- <div class="mb-2 uppercase">Finissant.es</div> -->
 
-	<div
-		class="@container relative col-span-full aspect-video overflow-hidden max-lg:-mx-gap md:mt-24 lg:col-span-6 lg:col-start-3"
-	>
-		<Video {data} />
+		<div class="text-muted">
+			{#each data.students as student}
+				<div class="truncate">
+					{student.last_name},
+					{student.first_name}
+				</div>
+			{/each}
+		</div>
 	</div>
 </div>
 
-<div class="mt-24 mb-32 md:mt-24 md:mb-48">
+<!-- <div class="mt-24 mb-32 md:mt-24 md:mb-48">
 	<Programs />
 </div>
 <div class="mb-36 md:mb-48"><Sponsors /></div>
 <div><Members /></div>
 <Posters />
-<Text />
+<Text /> -->
 
 <svelte:head>
 	<title>Annuel de design {page.params.year}</title>

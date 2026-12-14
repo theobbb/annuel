@@ -8,54 +8,41 @@
 	const year = $derived(page.params.year || page.data.years[0]?.id || '2026');
 
 	const links = $derived([
-		{ name: `Accueil `, href: `/${year}` },
-		{ name: `Projets`, href: `/${year}/projets` },
-		{ name: `Finissant.es`, href: `/${year}/finissant-es` },
-		{ name: `Archives`, href: `/archives` },
-		{ name: `Programmes`, href: `/${year}/programmes` },
-
-		{ name: `Commanditaires`, href: `/${year}#commanditaires` },
-		{ name: `Équipe de l’Annuel`, href: `/${year}#equipe` }
-		// { name: `Crédits`, href: `/${year}` }
+		{ name: `Cookies `, href: `/${year}/cookies` },
+		{ name: `Accessibilité`, href: `/${year}/accessibilite` },
+		{ name: `Crédits`, href: `/${year}/credits` }
 	]);
 </script>
 
 <footer
-	class="relative z-200 -mx-gap mt-48 flex flex-col justify-between overflow-hidden border-t bg-background px-gap pt-4 pb-4 leading-relaxed md:pb-5"
+	class="relative z-200 mt-4 flex flex-col justify-between overflow-hidden bg-background pt-4 pb-4 text-sm leading-relaxed md:pb-5"
 >
-	<div class="grid-10">
-		<div class="col-span-4 md:col-span-2">
-			<!-- <h2 class="mb-8">Annuel de design [<a href="/archives">{year}</a>]</h2> -->
-			{#each socials as { url, name }}
-				<div><a class="" href={url} target="_blank">{name}</a></div>
-			{/each}
-		</div>
-		<div class="col-span-6 pb-16 max-md:mb-16 md:col-span-2">
-			{#each links as { name, href }}
-				<div>
-					<a {href}>{name}</a>
-				</div>
-			{/each}
-		</div>
+	<div class=" mx-auto flex gap-4 uppercase">
+		<!-- <h2 class="mb-8">Annuel de design [<a href="/archives">{year}</a>]</h2> -->
+		{#each socials as { url, name }}
+			<div><a class="" href={url} target="_blank">{name}</a></div>
+		{/each}
+	</div>
+	<div class="mx-auto mt-4 flex gap-4 pb-6 text-muted uppercase max-md:mb-16">
+		{#each links as { name, href }}
+			<div>
+				<a {href}>{name}</a>
+			</div>
+		{/each}
+	</div>
 
-		<!-- <div class="col-span-2 flex items-end">
-			<div class="">Coliphon</div>
-		</div> -->
-		<div class="col-span-8 leading-snug md:col-span-2 md:col-start-8">
-			<a href="https://maps.app.goo.gl/b5U5ATT4im1dsWRp8" target="_blank" class="text-muted">
-				École de design de l’UQAM <br /> 1440 Rue Sanguinet, Montréal
-			</a>
-		</div>
-		<div class="col-span-2 flex justify-end md:col-span-1">
-			<div class="max-w-12 md:max-w-24"><Uqam /></div>
-		</div>
-		<div class="col-span-full flex items-end leading-snug max-md:mt-8 md:col-span-5">
-			<a href="/credits">Crédits</a>
-		</div>
-		<div class="col-span-full leading-snug text-muted max-md:mt-8 md:col-span-5 md:text-right">
+	<div class="grid grid-cols-[1fr_auto_1fr] items-end text-xs leading-[110%]">
+		<a href="https://maps.app.goo.gl/b5U5ATT4im1dsWRp8" target="_blank" class="">
+			École de design de l’UQAM <br /> 1440 Rue Sanguinet, Montréal
+		</a>
+
+		<div class="text-center text-muted max-md:mt-8">
 			©{year} Annuel de design — Tous droits réservés
 			<br />
 			Les œuvres présentées demeurent la propriété de leurs auteur.rice.s respectif.ve.s
+		</div>
+		<div class="flex justify-end">
+			<div class="max-w-12 md:max-w-16"><Uqam /></div>
 		</div>
 	</div>
 </footer>
