@@ -5,6 +5,8 @@
 	import Programs from './programs.svelte';
 	import Views from './views.svelte';
 	import Search from './search.svelte';
+	import { url_query_param } from '$lib/utils/url';
+	import { page } from '$app/state';
 
 	const {
 		view,
@@ -13,6 +15,7 @@
 		$props();
 
 	let scroll_top = $state(true);
+	const current_program = $derived(page.url.searchParams.get('programme') || '');
 </script>
 
 <Header bind:scroll_top>
@@ -25,7 +28,7 @@
 
 <!-- MOBILE ONLY → so it doesnt stick top -->
 
-<div class={['mt-16 flex justify-end lg:hidden']}>
+<!-- <div class={['mt-16 flex justify-end lg:hidden']}>
 	<Programs />
 </div>
 
@@ -39,6 +42,52 @@
 				<Search />
 			</div>
 		</div>
+	</div>
+</div> -->
+<div class="mt-4 mb-3">
+	<div class="flex- items-end justify-between gap-24 space-y-2 text-sm leading-[90%]">
+		<div>
+			<!-- <div class="mb-1 text-eyebrow">Présentation</div> -->
+			<div class="flex gap-4 space-y-1 uppercase">
+				{#each ['grille', 'liste'] as presentation}
+					<div>
+						<a
+							href={url_query_param(page.url.href, { vue: presentation, page: null })}
+							class:underline={view === presentation}
+							aria-current={view === presentation ? 'true' : undefined}
+						>
+							{presentation === 'grille' ? 'Grille' : 'Liste'}
+						</a>
+					</div>
+				{/each}
+			</div>
+		</div>
+		<!-- <div class="">
+			<div class="mb-1 text-eyebrow">Programme</div>
+			<div class="flex gap-4 space-y-1">
+				<div class="uppercase">
+					<a
+						href={url_query_param(page.url.href, { programme: null, page: null })}
+						class:underline={!current_program}
+						aria-current={!current_program ? 'true' : undefined}
+					>
+						Tous les programmes
+					</a>
+				</div>
+				{#each page.data.programs as program}
+					<div class="text-right uppercase">
+						<a
+							href={url_query_param(page.url.href, { programme: program.id, page: null })}
+							class:underline={current_program === program.id}
+							aria-current={current_program === program.id ? 'true' : undefined}
+						>
+							<span>{program.name}</span>
+							<span class="min-w-9- inline-block">({program.code})</span>
+						</a>
+					</div>
+				{/each}
+			</div>
+		</div> -->
 	</div>
 </div>
 <div class="">{@render children()}</div>

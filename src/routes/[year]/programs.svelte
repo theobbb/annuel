@@ -29,7 +29,10 @@
 <div class="mb-gap flex items-center justify-between gap-2">
 	<div>Programmes <sup>{programs.length}</sup></div>
 	<a
-		href={url_query_param(from_url || `/${page.params.year}/projets`, { programme: null })}
+		href={url_query_param(from_url || `/${page.params.year}/projets`, {
+			programme: null,
+			page: null
+		})}
 		class="-mx-2 -my-1 flex w-fit items-center gap-1.5 px-2 py-1 lg:hidden"
 	>
 		<span>Tous les programmes</span>
@@ -42,7 +45,7 @@
 		<div class="relative border-b first:border-t">
 			<a
 				class="peer absolute inset-0"
-				href={url_query_param(base_url, { programme: id })}
+				href={url_query_param(base_url, { programme: id, page: null })}
 				aria-label="Programme {name}"
 			>
 			</a>

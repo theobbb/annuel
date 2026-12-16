@@ -1,31 +1,70 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Facecard from '$lib/ui/components/face-card.svelte';
+	import Header from '$lib/ui/components/header.svelte';
 	import ProjectRow from '$lib/ui/components/project/project-row.svelte';
 	import RecordHeader from '$lib/ui/components/record/record-header.svelte';
+	import Markdown from '$lib/ui/markdown.svelte';
 
 	const { data } = $props();
 	const { student, projects } = $derived(data);
 
 	type Social = { name: string; url: string };
 	const socials: Social[] = $derived((student.socials as Social[]) || []);
+
+	const program = $derived(student.program ? page.data.program_map.get(student.program) : null);
+	const program_type = $derived(program ? page.data.program_type_map.get(program.type) : null);
 </script>
 
-<RecordHeader
+<Header title="{student.first_name} {student.last_name}" />
+<div class="grid grid-cols-5 gap-4 text-sm">
+	<div class="col-span-3- mx-auto- max-w-64- col-start-5- mb-16- w-full">
+		<Facecard {student} link={false} />
+	</div>
+	<div class="col-span-3 mt-12 space-y-8">
+		{#if program}
+			<div class="leading-tight">
+				<div class="text-eyebrow">Programme</div>
+				<a
+					class="block truncate pb-1"
+					href="/{page.params.year}/finissant-es?programme={program.id}"
+				>
+					{program.name} ({program_type?.name})
+				</a>
+			</div>
+		{/if}
+		<!-- <div class={['max-w-200 text-base leading-snug text-balance sm:max-md:max-w-lg']}>
+			<Markdown text={student.description || ''} />
+		</div> -->
+	</div>
+
+	<div class="mt-12 space-y-4 leading-tight">
+		{#if student.email}
+			<div>
+				<div class="text-eyebrow">Courriel</div>
+				<a class="block truncate pb-1" href="mailto:{student.email}" target="_blank"
+					>{student.email}</a
+				>
+			</div>
+		{/if}
+		{#each socials as social}
+			<div>
+				<div class="text-eyebrow">{social.name}</div>
+
+				<a class="block truncate pb-1" href={social.url} target="_blank">{social.url}</a>
+			</div>
+		{/each}
+	</div>
+</div>
+
+<!-- <div class="mx-auto mb-32 max-w-54">
+	<Facecard {student} link={false} />
+</div> -->
+<!-- <RecordHeader
 	back_href="/{page.params.year}/finissant-es"
 	description={student.description || ''}
 	title="{student.first_name} {student.last_name}"
 >
-	<!-- {#snippet title()}
-		<div>
-			{student.first_name}
-			{student.last_name}
-			{#if student.pronouns}
-				<sup>{student.pronouns}</sup>
-			{/if}
-		</div>
-	{/snippet} -->
-
 	{#snippet aside()}
 		<div class="mt-1.5 mb-16">
 			<Facecard {student} link={false} />
@@ -39,16 +78,49 @@
 			<div><a href={social.url} target="_blank">{social.name}</a></div>
 		{/each}
 	</div>
-</RecordHeader>
+</RecordHeader> -->
 
-<div class="mb-4">
-	Projets <sup>{projects?.length}</sup>
-</div>
+<div class="ml-64- grid- mb-24 grid-cols-5 gap-4 text-sm leading-tight">
+	<div class=" mb-4 text-center text-xl text-muted uppercase">Projets</div>
 
-<div class="mb-24">
-	{#each projects as project}
-		<ProjectRow {project} students={project.expand.students} />
-	{/each}
+	<!-- <div class="mr-4">
+		<div class=" space-y-3">
+			{#if program}
+				<div>
+					<div class="text-eyebrow">Programme</div>
+					<a
+						class="block truncate pb-1"
+						href="/{page.params.year}/finissant-es?programme={program.id}"
+					>
+						{program.name} ({program_type?.name})
+					</a>
+				</div>
+			{/if}
+			{#if student.email}
+				<div>
+					<div class="text-eyebrow">Courriel</div>
+					<a class="block truncate pb-1" href="mailto:{student.email}" target="_blank"
+						>{student.email}</a
+					>
+				</div>
+			{/if}
+			{#each socials as social}
+				<div>
+					<div class="text-eyebrow">{social.name}</div>
+
+					<a class="block truncate pb-1" href={social.url} target="_blank">{social.url}</a>
+				</div>
+			{/each}
+		</div>
+		<div class={[' mt-16 leading-snug text-balance sm:max-md:max-w-lg']}>
+			<Markdown text={student.description || ''} />
+		</div>
+	</div> -->
+	<div class="col-start-2- col-span-5">
+		{#each projects as project}
+			<ProjectRow {project} students={project.expand.students} />
+		{/each}
+	</div>
 </div>
 
 <svelte:head>

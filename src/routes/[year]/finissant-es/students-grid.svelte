@@ -3,24 +3,25 @@
 	import Facecard from '$lib/ui/components/face-card.svelte';
 	import Student from '$lib/ui/components/student.svelte';
 	import type { StudentsRecord } from '$lib/pocketbase.types';
+	import StudentCard from '$lib/ui/components/student/student-card.svelte';
 
 	const { students }: { students: StudentsRecord[] } = $props();
 </script>
 
-<div
-	class="grid grid-cols-2 gap-4 gap-y-6 sm:grid-cols-3 md:grid-cols-5 lg:gap-gap lg:gap-y-8 xl:grid-cols-7"
->
+<div class="grid grid-cols-2 gap-4 gap-y-6 sm:grid-cols-3 md:grid-cols-5 lg:gap-4 xl:grid-cols-9">
 	{#each students as student, i}
-		<div class="group/student relative">
+		<StudentCard {student} />
+		<!-- <div class="group/student relative">
+			<div class="absolute -inset-2 group-hover/student:ring"></div>
 			<a class="block w-full no-underline" href="/{page.params.year}/finissant-es/{student.id}">
 				<div class="relative aspect-2/3 w-full bg-placeholder">
 					<Facecard {student} link={false} />
 				</div>
 
-				<div class="mt-1 leading-tight lg:mt-2">
+				<div class="mt-1 min-h-8 leading-tight lg:mt-2">
 					<Student {student} ref={false} no_link={true} />
 				</div>
 			</a>
-		</div>
+		</div> -->
 	{/each}
 </div>

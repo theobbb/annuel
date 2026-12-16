@@ -13,7 +13,7 @@
 	const url_program = $derived(page.url.searchParams.get('programme') || '');
 	const url_search_view = $derived(page.url.searchParams.get('vue') || '');
 
-	const view: 'grille' | 'liste' = $derived(url_search_view == 'grille' ? 'grille' : 'liste');
+	const view: 'grille' | 'liste' = $derived(url_search_view == 'liste' ? 'liste' : 'grille');
 
 	const url_search = $derived(page.url.searchParams.get('search') ?? '');
 

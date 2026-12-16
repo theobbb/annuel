@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import type { MemberRolesRecord, MembersRecord, StudentsRecord } from '$lib/pocketbase.types';
 	import FaceCard from '$lib/ui/components/face-card.svelte';
+	import StudentCard from '$lib/ui/components/student/student-card.svelte';
 
 	type MembersRecordExpanded = MembersRecord & {
 		expand: {
@@ -27,10 +28,11 @@
 	L’équipe de l’Annuel <sup>{members.length}</sup>
 </div>
 <div class="mb-8">
-	<div class="grid grid-cols-6 gap-x-4 gap-y-8 **:leading-tight!">
+	<div class="grid grid-cols-9 gap-x-4 gap-y-8 **:leading-tight!">
 		{#each groups as { role, children }, i}
 			{#each children as member}
-				<div>
+				<StudentCard student={member?.expand?.student} subtitle={role.name} />
+				<!-- <div>
 					<div>
 						<FaceCard student={member?.expand?.student} />
 					</div>
@@ -56,7 +58,7 @@
 						{/if}
 					</h2>
 					<div class="text-sm text-muted">{role.name}</div>
-				</div>
+				</div> -->
 			{/each}
 			<!-- <h2><div class="invisible" aria-hidden="true">*</div></h2> -->
 		{/each}

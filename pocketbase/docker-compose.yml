@@ -1,0 +1,21 @@
+services:
+  pocketbase:
+    build:
+      context: .
+      pull: true
+    environment:
+      CMS_PUBLIC_COLLECTIONS: ${CMS_PUBLIC_COLLECTIONS:-}
+    expose:
+      - "8090"
+    volumes:
+      - pocketbase_data:/cms/pb_data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  pocketbase_data:

@@ -1,0 +1,5 @@
+/pocketbase
+/pb_data/
+/.pocketbase-install.*/
+/.env
+/.env.*

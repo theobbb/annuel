@@ -7,13 +7,13 @@
 
 	function on_search_input(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
 		const value = event.currentTarget.value;
-		const new_url = url_query_param(page.url.href, { search: value || null });
+		const new_url = url_query_param(page.url.href, { search: value || null, page: null });
 		goto(new_url, { replaceState: true, noScroll: true, keepFocus: true });
 	}
 
 	function on_reset() {
 		// Clear the param by passing null to your utility
-		const new_url = url_query_param(page.url.href, { search: null });
+		const new_url = url_query_param(page.url.href, { search: null, page: null });
 		goto(new_url, { replaceState: true, noScroll: true });
 	}
 </script>

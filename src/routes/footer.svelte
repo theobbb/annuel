@@ -15,28 +15,30 @@
 </script>
 
 <footer
-	class="relative z-200 mt-4 flex flex-col justify-between overflow-hidden bg-background pt-4 pb-4 text-sm leading-relaxed md:pb-5"
+	class="relative z-200 flex flex-col justify-between overflow-hidden bg-background pt-4 pb-4 text-sm leading-relaxed md:pb-5"
 >
-	<div class=" mx-auto flex gap-4 uppercase">
-		<!-- <h2 class="mb-8">Annuel de design [<a href="/archives">{year}</a>]</h2> -->
-		{#each socials as { url, name }}
-			<div><a class="" href={url} target="_blank">{name}</a></div>
-		{/each}
-	</div>
-	<div class="mx-auto mt-4 flex gap-4 pb-6 text-muted uppercase max-md:mb-16">
-		{#each links as { name, href }}
-			<div>
-				<a {href}>{name}</a>
-			</div>
-		{/each}
+	<div class="mx-auto flex gap-4 uppercase">
+		<div class=" mx-auto flex gap-4 uppercase">
+			<!-- <h2 class="mb-8">Annuel de design [<a href="/archives">{year}</a>]</h2> -->
+			{#each socials as { url, name }}
+				<div><a class="" href={url} target="_blank">{name}</a></div>
+			{/each}
+		</div>
+		<div class="mt-4- mx-auto flex gap-4 text-muted uppercase max-md:mb-16">
+			{#each links as { name, href }}
+				<div>
+					<a {href}>{name}</a>
+				</div>
+			{/each}
+		</div>
 	</div>
 
-	<div class="grid grid-cols-[1fr_auto_1fr] items-end text-xs leading-[110%]">
-		<a href="https://maps.app.goo.gl/b5U5ATT4im1dsWRp8" target="_blank" class="">
+	<div class="grid grid-cols-[1fr_auto_1fr] items-end text-sm">
+		<a href="https://maps.app.goo.gl/b5U5ATT4im1dsWRp8" target="_blank" class="leading-[115%]">
 			École de design de l’UQAM <br /> 1440 Rue Sanguinet, Montréal
 		</a>
 
-		<div class="text-center text-muted max-md:mt-8">
+		<div class="text-center leading-[110%] text-muted max-md:mt-8">
 			©{year} Annuel de design — Tous droits réservés
 			<br />
 			Les œuvres présentées demeurent la propriété de leurs auteur.rice.s respectif.ve.s

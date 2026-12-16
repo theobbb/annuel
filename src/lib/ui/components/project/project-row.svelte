@@ -5,7 +5,11 @@
 	import Students from '../students.svelte';
 	import Image from '../media/image.svelte';
 
-	const { project, students }: { project: ProjectsRecord; students: StudentsRecord[] } = $props();
+	const {
+		project,
+		students,
+		reverse = false
+	}: { project: ProjectsRecord; students: StudentsRecord[]; reverse?: boolean } = $props();
 
 	const files = $derived.by(() => {
 		const arr = project.files
@@ -18,31 +22,26 @@
 		}
 		return arr;
 	});
+
+	const n_files = $derived(files?.length || 0);
 </script>
 
-<div class={['group grid-10 relative flex-col gap-y-2 border-t py-gap']}>
-	<a
-		class="peer absolute inset-0 z-5"
-		href="/{page.params.year}/projets/{project.id}"
-		aria-label="link to {project.name}"
-	></a>
-	<div class="group/title col-span-full text-balance lg:col-span-4">
-		<h2
-			class="pointer-events-none relative -mt-1 block leading-tight group-peer-hover/title:underline lg:pr-24"
-		>
+<div class={['group py-gap- relative grid grid-cols-5 flex-col gap-y-2 not-last:mb-8 sm:gap-4']}>
+	<div class={['group/title text-base text-balance', reverse ? 'col-start-5 row-start-1' : '']}>
+		<div class="pointer-events-none relative -mt-1 block leading-tight lg:pr-6">
 			{project.name}
-		</h2>
-		<div class="mt-2 text-muted md:mt-3.5"><Students {students} /></div>
+		</div>
+		<div class="mt-1 text-muted"><Students {students} /></div>
 	</div>
-
-	<div
-		class="col-span-full grid grid-cols-3 gap-2 max-lg:my-gap sm:grid-cols-4 sm:gap-4 lg:col-span-6"
-	>
+	<div class="col-span-full grid grid-cols-4 gap-2 max-lg:my-gap lg:col-span-4">
+		{#each { length: 4 - n_files } as placeholder}
+			<div class="aspect-4/5 bg-black/3 inset-ring inset-ring-black/10"></div>
+		{/each}
 		{#each files as file, i}
 			<div class="nth-[n+4]:max-sm:hidden">
-				<div class="aspect-4/5 inset-ring">
+				<div class="aspect-4/5 bg-white ring inset-ring ring-black/10">
 					<Image
-						class="h-full w-full object-cover"
+						class="h-full w-full object-contain"
 						record_id={project.id}
 						filename={file}
 						collection="projects"
@@ -55,4 +54,9 @@
 			<div class="aspect-4/5 inset-ring"></div>
 		{/if}
 	</div>
+	<a
+		class="peer absolute -inset-2 z-5 group-hover:ring"
+		href="/{page.params.year}/projets/{project.id}"
+		aria-label="link to {project.name}"
+	></a>
 </div>

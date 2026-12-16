@@ -23,7 +23,7 @@
 			record_id={project.id}
 			{filename}
 			collection="projects"
-			class="h-full w-full object-cover"
+			class="h-full w-full object-cover ring ring-black/10"
 			sizes="400x500,800x1000"
 			sizes_attr="@lg 20vw, @md 25vw, @sm 33vw, 50vw"
 		/>

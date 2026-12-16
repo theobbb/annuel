@@ -10,7 +10,10 @@
 <Header>
 	<div class="col-span-2 col-start-9 flex justify-end text-right max-lg:hidden">
 		<a
-			href={url_query_param(from_url || `/${page.params.year}/projets`, { programme: null })}
+			href={url_query_param(from_url || `/${page.params.year}/projets`, {
+				programme: null,
+				page: null
+			})}
 			class="-mx-2 -my-1 flex w-fit items-center gap-2 px-2 py-1"
 		>
 			<span>Tous les programmes</span>

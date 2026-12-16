@@ -7,6 +7,7 @@
 	import { use_seed } from '$lib/store/seed-ctx.svelte.js';
 	import CollectionEmpty from '$lib/ui/components/collection/collection-empty.svelte';
 	import { string_normalize } from '$lib/utils/string.js';
+	import Pagination from '$lib/ui/components/pagination.svelte';
 
 	const { data } = $props();
 	const { projects } = $derived(data);
@@ -46,22 +47,16 @@
 		seed.set_projects(shuffled_projects.map((p) => p.id));
 	});
 
-	const CHUNK_SIZE = $derived(view === 'liste' ? 24 : 50);
-	let visible_count = $state(CHUNK_SIZE);
-
-	$effect(() => {
-		view; // track view changes
-		visible_count = CHUNK_SIZE;
-	});
-
-	const visible_projects = $derived(shuffled_projects.slice(0, visible_count));
-	const has_more = $derived(visible_count < shuffled_projects.length);
+	const page_size = $derived(view === 'liste' ? 24 : 50);
+	const total_pages = $derived(Math.max(1, Math.ceil(shuffled_projects.length / page_size)));
+	const requested_page = $derived(Number(page.url.searchParams.get('page') || 1));
+	const current_page = $derived(
+		Number.isSafeInteger(requested_page) ? Math.min(total_pages, Math.max(1, requested_page)) : 1
+	);
+	const visible_projects = $derived(
+		shuffled_projects.slice((current_page - 1) * page_size, current_page * page_size)
+	);
 	const is_empty = $derived(filtered_projects.length == 0);
-
-	function load_more() {
-		if (!has_more) return;
-		visible_count += CHUNK_SIZE;
-	}
 </script>
 
 <CollectionLayout items={data.projects} {view}>
@@ -69,23 +64,19 @@
 		class={[
 			'',
 			view == 'grille'
-				? 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6'
+				? 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
 				: ''
 		]}
 	>
 		{#each visible_projects as project (project.id)}
 			{#if url_search_view == 'liste'}
-				<ProjectRow {project} students={project.expand.students} />
+				<ProjectRow {project} students={project.expand.students} reverse />
 			{:else}
 				<ProjectCard {project} students={project.expand.students} />
 			{/if}
 		{/each}
 	</div>
-	{#if has_more}
-		<button class="mt-32 cursor-pointer py-2 hover:underline" onclick={load_more}>
-			Charger plus <span class="translate-y-px- inline-flex">(+)</span>
-		</button>
-	{/if}
+	<Pagination {current_page} {total_pages} />
 	{#if is_empty}
 		<CollectionEmpty />
 	{/if}

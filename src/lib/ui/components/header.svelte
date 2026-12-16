@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { url_query_param } from '$lib/utils/url';
 
 	import { onMount, type Snippet } from 'svelte';
 	import Tabs from './collection/tabs.svelte';
 	import { use_intersection_observer } from '$lib/utils/intersection-observer';
 	import type { ClassValue } from 'svelte/elements';
+	import Image from './media/image.svelte';
 
 	let {
 		scroll_top = $bindable(true),
@@ -15,6 +17,7 @@
 
 	//let scroll_top = $state(true);
 	let sentinel: HTMLDivElement;
+	const select_year_open = $derived(page.url.searchParams.get('annees') === '1');
 
 	function on_intersect(entry: IntersectionObserverEntry) {
 		// entry.isIntersecting === true  -> Sentinel is visible (User is at the TOP)
@@ -40,24 +43,46 @@
 </script>
 
 <div bind:this={sentinel}></div>
+
 <header
 	class={[
-		'grid-10 sticky top-0 z-100 -mx-gap items-center gap-y-2! bg-background px-gap py-2.5 whitespace-nowrap lg:gap-x-gap',
+		'-mx-gap- lg:gap-x-gap- sticky top-0 z-100 -mx-page-x grid grid-cols-[1fr_auto_1fr] gap-y-2! bg-background px-page-x py-2.5 whitespace-nowrap',
 		'ease transition-[border,translate] duration-400',
 		cx
 	]}
 >
-	<div class="col-span-4 flex items-center gap-6 text-sm uppercase">
-		<div class="tabular-nums">2026</div>
+	<div class=" flex h-fit items-center gap-6 text-sm uppercase">
+		<div class="flex items-center gap-px">Accueil</div>
 		<a href="/{page.params.year}/projets">Projets</a>
 		<a href="/{page.params.year}/finissant-es">Finissant.es</a>
 	</div>
-	<div class="col-span-2 -my-2 text-center text-2xl">
+	<div class="-my-2- -mt-0.5 text-center text-2xl leading-[100%] whitespace-normal">
 		{#if title}
 			<h1>{title}</h1>
 		{:else}
 			<a class="uppercase" href="/{page.params.year}">Annuel de design</a>
 		{/if}
+	</div>
+	<div class="flex justify-end text-right">
+		<div class="flex items-center gap-6 text-sm uppercase">
+			<a
+				class="flex items-center gap-px"
+				href={url_query_param(page.url.href, {
+					annees: select_year_open ? null : '1'
+				})}
+				aria-expanded={select_year_open}
+				aria-controls="select-year"
+				data-sveltekit-noscroll
+				data-sveltekit-keepfocus
+				data-sveltekit-replacestate
+			>
+				{page.params.year || page.data.years[0]?.id}
+				<div class="icon-[ri--expand-up-down-line]"></div>
+			</a>
+			<a class="" href="/{page.params.year}/programmes">Programmes</a>
+
+			<div class="">Rechercher</div>
+		</div>
 	</div>
 
 	<!-- <div class="col-span-3 row-start-1 md:col-span-2">
@@ -74,5 +99,5 @@
 			<Tabs />
 		</div>
 	{/if} -->
-	{@render children?.()}
+	<!-- {@render children?.()} -->
 </header>

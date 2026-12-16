@@ -10,6 +10,7 @@
 	import { url_query_param } from '$lib/utils/url.js';
 	import Header from '$lib/ui/components/header.svelte';
 	import Markdown from '$lib/ui/markdown.svelte';
+	import ProjectCard from '$lib/ui/components/project/project-card.svelte';
 
 	const { data } = $props();
 
@@ -160,23 +161,21 @@
 	</div>
 </RecordHeader> -->
 
-<div class="grid grid-cols-[16rem_1fr_16rem] gap-8 text-sm">
+<div class="grid grid-cols-5 gap-8 text-sm">
 	<div class=" mt-12">
 		<div class="sticky top-24">
-			<div class="">
-				<div class="mb-16">
-					<div class="mb-1 border-b pb-0.5"><div class="text-muted">Projet par</div></div>
-					{#each project.expand.students as student}
-						<div><Student {student} /></div>
-					{/each}
-				</div>
+			<div class="mb-16 leading-snug">
+				<div class="text-eyebrow">Projet par</div>
+				{#each project.expand.students as student}
+					<div><Student {student} /></div>
+				{/each}
 			</div>
-			<div class={['leading-tight text-balance sm:max-md:max-w-lg']}>
+			<div class={['-mr-2 border-dashed py-1 pr-2 leading-snug text-balance sm:max-md:max-w-lg']}>
 				<Markdown text={project.description || ''} />
 			</div>
 		</div>
 	</div>
-	<div>
+	<div class="col-span-3">
 		<div class="grid grid-cols-5 gap-gap">
 			{#each files as { file, meta, index }}
 				<File {project} {file} {meta} {index} onclick={(index) => goto_file(index)} />
@@ -184,37 +183,31 @@
 		</div>
 	</div>
 	<div>
-		<div class="sticky top-24 mt-12">
-			<div class="col-span-2">
-				{#if project.session}
-					{@const [session_year, session_season] = project.session.split('.')}
+		<div class="sticky top-24 mt-12 space-y-4 leading-snug">
+			{#if project.session}
+				{@const [session_year, session_season] = project.session.split('.')}
+				<div>
+					<div class="text-eyebrow">Session</div>
 					<div>
-						<div class=" text-muted">Session</div>
-						<div>
-							{seasons[Number(session_season)]}
-							20{session_year}
-						</div>
+						{seasons[Number(session_season)]}
+						20{session_year}
 					</div>
-				{/if}
-			</div>
+				</div>
+			{/if}
 
-			<div class="col-span-2">
-				{#if project.class}
-					<div>
-						<div class=" text-muted">Cours</div>
-						<div>{project.class}</div>
-					</div>
-				{/if}
-			</div>
-			<div class="col-span-2">
-				{#if project.teacher}
-					<div>
-						<div class=" text-muted">Professeur.e</div>
+			{#if project.class}
+				<div>
+					<div class="text-eyebrow">Cours</div>
+					<div>{project.class}</div>
+				</div>
+			{/if}
+			{#if project.teacher}
+				<div>
+					<div class="text-eyebrow">Professeur.e</div>
 
-						<div>{project.teacher}</div>
-					</div>
-				{/if}
-			</div>
+					<div>{project.teacher}</div>
+				</div>
+			{/if}
 		</div>
 	</div>
 </div>
@@ -223,13 +216,14 @@
 
 {#if related_projects.length}
 	<div class="mt-48">
-		<div class="mb-4">
-			Projets reliés <sup>{related_projects.length}</sup>
-		</div>
-		<div>
-			{#each related_projects as related_project}
-				<ProjectRow project={related_project} students={related_project.expand.students} />
-			{/each}
+		<div class="mb-2 text-eyebrow">Projets connexes</div>
+		<div class="grid- grid-cols-5 gap-4">
+			<div class="col-span-4 col-start-2 grid grid-cols-5 gap-4">
+				{#each related_projects as related_project}
+					<ProjectCard project={related_project} students={related_project.expand.students} />
+					<!-- <ProjectRow project={related_project} students={related_project.expand.students} /> -->
+				{/each}
+			</div>
 		</div>
 	</div>
 {/if}
