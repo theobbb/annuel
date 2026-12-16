@@ -45,6 +45,54 @@ public visibility, and rejection of anonymous writes and legacy authentication.
 Keep released migrations unchanged; add a corrective migration for future
 schema or permission changes.
 
+## Global search
+
+Deploy the search hooks and `1797422402_annuel_search.js` together. On startup,
+the migration adds hidden `projects.search_title` and `students.search_name`
+fields and backfills existing records without modifying content timestamps.
+Record-create and record-update hooks maintain these fields for subsequent
+editor changes and API imports. The versioned `annuel-search-v1.js` normalizer
+is also used by the migration; retain it when introducing a future version.
+
+`GET /api/annuel/search?q=ecole&page=1` returns 20 projects per page across all
+published years. Only project titles and names of published student records
+are searched. Descriptions and other metadata are excluded. Results expose
+only project IDs, titles, years, thumbnails, and published contributor names.
+Draft projects, draft students, and unpublished years remain excluded even
+when the caller is an editor.
+
+Matching folds case, accents, Unicode compatibility characters, apostrophes,
+hyphens, whitespace, and French ligatures. All query words must match a title
+or that title plus one contributor; words cannot be assembled from different
+contributors' names. Separator-free variants such as `damore` also match
+`D’Amoré`. Ranking prefers exact title/name matches, then word prefixes, then
+other substrings, with stable year/title/ID ordering. Typo correction is not
+included. Queries are bounded to 200 characters and 12 distinct words, and all
+query values are bound SQL parameters.
+
+The endpoint queries PocketBase directly with pagination; it does not fetch
+the whole archive into the frontend or maintain a separate server cache.
+Substring matching scans the normalized text, which is appropriate for the
+current archive size; it is not an FTS index. Student renames are reflected
+through relations without rewriting all associated projects. If importing
+data using direct SQL instead of the record API, normalized fields must be
+rebuilt as part of that import because direct SQL bypasses record hooks.
+
+Deploy PocketBase first, then build/deploy the frontend with
+`PUBLIC_POCKETBASE_URL=https://api.annuel.3xw.ca`. The frontend route is
+`/recherche?q=…`; it displays an unavailable message until the endpoint is
+deployed. Changing the public environment variable requires a frontend rebuild.
+
+Run the isolated regression suite against the pinned binary:
+
+```sh
+python3 pocketbase/tests/search_test.py /path/to/pocketbase
+```
+
+The suite creates a temporary database and localhost server, verifies the
+backfill, matching, ranking, pagination, visibility, and edit hooks, then stops
+the server and removes its database. It does not use the deployed instance.
+
 ## Coolify
 
 1. Create a Git-backed Docker Compose application. Set **Base Directory** to

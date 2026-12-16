@@ -2,6 +2,10 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
+# SvelteKit embeds public environment variables at build time.
+ARG PUBLIC_POCKETBASE_URL=https://api.annuel.3xw.ca
+ENV PUBLIC_POCKETBASE_URL=${PUBLIC_POCKETBASE_URL}
+
 COPY package*.json ./
 # Use cache mount for npm
 RUN --mount=type=cache,target=/root/.npm \

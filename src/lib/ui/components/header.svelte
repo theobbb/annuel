@@ -17,6 +17,7 @@
 
 	//let scroll_top = $state(true);
 	let sentinel: HTMLDivElement;
+	const current_year = $derived(page.params.year || page.data.years[0]?.id || '2026');
 	const select_year_open = $derived(page.url.searchParams.get('annees') === '1');
 
 	function on_intersect(entry: IntersectionObserverEntry) {
@@ -53,14 +54,14 @@
 >
 	<div class=" flex h-fit items-center gap-6 text-sm uppercase">
 		<div class="flex items-center gap-px">Accueil</div>
-		<a href="/{page.params.year}/projets">Projets</a>
-		<a href="/{page.params.year}/finissant-es">Finissant.es</a>
+		<a href="/{current_year}/projets">Projets</a>
+		<a href="/{current_year}/finissant-es">Finissant.es</a>
 	</div>
 	<div class="-my-2- -mt-0.5 text-center text-2xl leading-[100%] whitespace-normal">
 		{#if title}
 			<h1>{title}</h1>
 		{:else}
-			<a class="uppercase" href="/{page.params.year}">Annuel de design</a>
+			<a class="uppercase" href="/{current_year}">Annuel de design</a>
 		{/if}
 	</div>
 	<div class="flex justify-end text-right">
@@ -76,17 +77,21 @@
 				data-sveltekit-keepfocus
 				data-sveltekit-replacestate
 			>
-				{page.params.year || page.data.years[0]?.id}
+				{current_year}
 				<div class="icon-[ri--expand-up-down-line]"></div>
 			</a>
-			<a class="" href="/{page.params.year}/programmes">Programmes</a>
+			<a class="" href="/{current_year}/programmes">Programmes</a>
 
-			<div class="">Rechercher</div>
+			<a
+				href="/recherche"
+				class:underline={page.url.pathname === '/recherche'}
+				aria-current={page.url.pathname === '/recherche' ? 'page' : undefined}>Rechercher</a
+			>
 		</div>
 	</div>
 
 	<!-- <div class="col-span-3 row-start-1 md:col-span-2">
-		<a class="-mx-2 -my-1 px-2 py-1" href="/{page.params.year}">
+		<a class="-mx-2 -my-1 px-2 py-1" href="/{current_year}">
 			<span class="">Annuel</span>
 
 			<span class="max-sm:hidden- max-[23rem]:hidden">de design</span>
