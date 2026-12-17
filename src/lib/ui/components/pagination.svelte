@@ -6,12 +6,14 @@
 		current_page,
 		total_pages,
 		base_url = page.url.href,
-		query_param = 'page'
+		query_param = 'page',
+		label = 'Pagination'
 	}: {
 		current_page: number;
 		total_pages: number;
 		base_url?: string;
 		query_param?: string;
+		label?: string;
 	} = $props();
 
 	const pages = $derived(
@@ -26,10 +28,7 @@
 </script>
 
 {#if total_pages > 1}
-	<nav
-		aria-label="Pagination"
-		class="mt-16 mb-24 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
-	>
+	<nav aria-label={label} class="mt-16 mb-24 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
 		{#if current_page > 1}
 			<a href={href(current_page - 1)} rel="prev">Précédent</a>
 		{/if}

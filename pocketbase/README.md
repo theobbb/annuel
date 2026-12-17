@@ -93,6 +93,41 @@ The suite creates a temporary database and localhost server, verifies the
 backfill, matching, ranking, pagination, visibility, and edit hooks, then stops
 the server and removes its database. It does not use the deployed instance.
 
+### Year selection and student results
+
+Deploy `annuel-search-v2.js` with the updated `annuel-search.pb.js` route before
+deploying the updated frontend. Keep `annuel-search-v1.js`: the record hooks
+and original backfill migration still use its normalizer. This update needs
+no additional database migration or rebuild of the normalized fields.
+
+The endpoint also accepts an optional `annee=2026` parameter, which filters
+both result groups. Student results include matching published profiles even
+without projects. Programme filtering is not part of search.
+
+Years appear as a horizontally scrollable row of pills, including “Toutes
+les années.” The active pill is filled and marked with `aria-current`;
+ordinary links keep year selection usable without JavaScript. Changing the
+year resets project and student pagination.
+The response retains the existing project pagination and adds a `students`
+object with `items`, `totalItems`, `totalPages`, `page`, and `perPage`. Student
+results use six records per page and the independent `student_page` parameter.
+Project results still use twenty records per page and `page`. The frontend
+resets both page parameters when changing a query or filter.
+
+The search UI highlights normalized matches in the original text, retaining
+accents, combining characters, and ligatures. It keeps existing results
+visible during updates and signals progress through a status message and
+`aria-busy`. Explicitly submitted queries and filter changes remain in browser
+history; subsequent keystrokes update a provisional entry. SvelteKit's history
+scroll restoration and form snapshots retain the query, filters, page, and
+position when returning from a profile or project.
+
+Run highlighting tests with Node's TypeScript stripping support:
+
+```sh
+node --experimental-strip-types --test tests/search-highlight.test.mjs
+```
+
 ## Coolify
 
 1. Create a Git-backed Docker Compose application. Set **Base Directory** to

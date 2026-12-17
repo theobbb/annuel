@@ -10,16 +10,41 @@ migrate((app) => {
 	add('years', { id: '2025' });
 	add('years', { id: '2026' });
 	add('years', { id: '2027', draft: true });
+	const type = add('program_types', { name: 'Baccalauréat' });
+	const design = add('programs', {
+		id: 'designprogram01',
+		name: 'Design graphique',
+		code: 'DG',
+		description: 'Test',
+		type: type.id
+	});
+	const environment = add('programs', {
+		id: 'envirprogram001',
+		name: 'Design environnement',
+		code: 'ENV',
+		description: 'Test',
+		type: type.id
+	});
+	add('students', { first_name: 'Camille', last_name: 'Seule', year: '2026', program: design.id });
+	for (let i = 0; i < 8; i++)
+		add('students', {
+			first_name: 'Zoé',
+			last_name: 'Test ' + i,
+			year: '2026',
+			program: design.id
+		});
 	const emilie = add('students', {
 		id: 'emilietest000001',
 		first_name: 'Émilie',
 		last_name: 'D’Amoré',
+		program: design.id,
 		year: '2026'
 	});
 	const chloe = add('students', {
 		id: 'chloetest000001',
 		first_name: 'Chloé',
 		last_name: 'Tremblay',
+		program: environment.id,
 		year: '2025'
 	});
 	const hidden = add('students', {

@@ -20,8 +20,8 @@ def call(path, data=None, token=None, method=None, expected=200):
     assert status == expected, (status, path, result)
     return result
 
-def search(q, page=1):
-    return call('/api/annuel/search?' + urllib.parse.urlencode({'q': q, 'page': page}))
+def search(q, page=1, **filters):
+    return call('/api/annuel/search?' + urllib.parse.urlencode({'q': q, 'page': page, **filters}))
 for q in ['ecole', 'ÉCOLE', 'École']:
     r = search(q)
     assert [p['name'] for p in r['items']] == ['École', 'École ouverte', 'Une préécole'], r
@@ -64,4 +64,20 @@ assert search('changedneedle')['totalItems'] == 0
 call('/api/collections/students/records/' + sid, {'first_name': 'Émilie', 'last_name': 'D’Amoré'}, token, 'PATCH')
 call('/api/collections/projects/records/' + project['id'], {'name': 'École', 'draft': False}, token, 'PATCH')
 print('PASS edit hooks, student rename propagation, hidden derived fields, forged values overwritten, publication changes')
+assert search('ecole', annee='2025')['totalItems'] == 1
+assert search('ecole', annee='2027')['totalItems'] == 0
+for q in ['Secretstudent', 'Privateyear']:
+    assert search(q)['students']['totalItems'] == 0
+standalone = search('Camille')
+assert standalone['totalItems'] == 0 and standalone['students']['totalItems'] == 1
+assert standalone['students']['items'][0]['last_name'] == 'Seule'
+assert search('emilie damore')['students']['totalItems'] == 1
+assert search('emilie', annee='2025')['students']['totalItems'] == 0
+s1 = search('zoe')['students']
+s2 = search('zoe', student_page=2)['students']
+assert s1['totalItems'] == 8 and len(s1['items']) == 6 and len(s2['items']) == 2
+assert not {s['id'] for s in s1['items']} & {s['id'] for s in s2['items']}
+assert search('zoe', student_page=999)['students']['page'] == 2
+call('/api/annuel/search?' + urllib.parse.urlencode({'q': 'ecole', 'annee': "2026 OR 1=1"}), expected=400)
+print('PASS year filters, direct students without projects, private students excluded, independent student pagination')
 print('All search API checks passed.')
