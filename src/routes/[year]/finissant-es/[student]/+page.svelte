@@ -17,43 +17,51 @@
 </script>
 
 <Header title="{student.first_name} {student.last_name}" />
-<div class="grid grid-cols-5 gap-4 text-sm">
-	<div class="col-span-3- mx-auto- max-w-64- col-start-5- mb-16- w-full">
-		<Facecard {student} link={false} />
-	</div>
-	<div class="col-span-3 mt-12 space-y-8">
-		{#if program}
-			<div class="leading-tight">
-				<div class="text-eyebrow">Programme</div>
-				<a
-					class="block truncate pb-1"
-					href="/{page.params.year}/finissant-es?programme={program.id}"
-				>
-					{program.name} ({program_type?.name})
-				</a>
+<div class="mt-8 grid grid-cols-5 gap-4 text-sm">
+	<div class="mb-16- max-w-64- col-span-1 w-full max-md:col-span-full">
+		<div class="col-span-full max-md:grid max-md:grid-cols-2 md:sticky md:top-18 md:mr-10">
+			<div class=""><Facecard {student} link={false} /></div>
+			<div class=" space-y-8 max-md:ml-4 md:col-span-1 md:col-start-3 md:mt-4">
+				{#if program}
+					<div class="leading-tight">
+						<div class="text-eyebrow">Programme</div>
+						<a class="block pb-1" href="/{page.params.year}/finissant-es?programme={program.id}">
+							{program.name} ({program_type?.name})
+						</a>
+					</div>
+				{/if}
+				<!-- <div class={['max-w-200 text-base leading-snug text-balance sm:max-md:max-w-lg']}>
+				<Markdown text={student.description || ''} />
+			</div> -->
+				<div class="space-y-4 leading-tight md:mt-16">
+					{#if student.email}
+						<div>
+							<div class="text-eyebrow">Courriel</div>
+							<a class="block truncate pb-1" href="mailto:{student.email}" target="_blank"
+								>{student.email}</a
+							>
+						</div>
+					{/if}
+					{#each socials as social}
+						<div>
+							<div class="text-eyebrow">{social.name}</div>
+
+							<a class="block truncate pb-1" href={social.url} target="_blank">{social.url}</a>
+						</div>
+					{/each}
+				</div>
 			</div>
-		{/if}
-		<!-- <div class={['max-w-200 text-base leading-snug text-balance sm:max-md:max-w-lg']}>
-			<Markdown text={student.description || ''} />
-		</div> -->
+		</div>
 	</div>
 
-	<div class="mt-12 space-y-4 leading-tight">
-		{#if student.email}
-			<div>
-				<div class="text-eyebrow">Courriel</div>
-				<a class="block truncate pb-1" href="mailto:{student.email}" target="_blank"
-					>{student.email}</a
-				>
-			</div>
-		{/if}
-		{#each socials as social}
-			<div>
-				<div class="text-eyebrow">{social.name}</div>
+	<div class="col-span-full mb-24 gap-4 text-sm leading-tight md:col-span-4 md:col-start-2">
+		<!-- <div class=" mb-4 text-muted uppercase md:text-base">Projets</div> -->
 
-				<a class="block truncate pb-1" href={social.url} target="_blank">{social.url}</a>
-			</div>
-		{/each}
+		<div class="">
+			{#each projects as project}
+				<ProjectRow max={3} {project} reverse students={project.expand.students} />
+			{/each}
+		</div>
 	</div>
 </div>
 
@@ -80,48 +88,9 @@
 	</div>
 </RecordHeader> -->
 
-<div class="ml-64- grid- mb-24 grid-cols-5 gap-4 text-sm leading-tight">
-	<div class=" mb-4 text-center text-xl text-muted uppercase">Projets</div>
-
-	<!-- <div class="mr-4">
-		<div class=" space-y-3">
-			{#if program}
-				<div>
-					<div class="text-eyebrow">Programme</div>
-					<a
-						class="block truncate pb-1"
-						href="/{page.params.year}/finissant-es?programme={program.id}"
-					>
-						{program.name} ({program_type?.name})
-					</a>
-				</div>
-			{/if}
-			{#if student.email}
-				<div>
-					<div class="text-eyebrow">Courriel</div>
-					<a class="block truncate pb-1" href="mailto:{student.email}" target="_blank"
-						>{student.email}</a
-					>
-				</div>
-			{/if}
-			{#each socials as social}
-				<div>
-					<div class="text-eyebrow">{social.name}</div>
-
-					<a class="block truncate pb-1" href={social.url} target="_blank">{social.url}</a>
-				</div>
-			{/each}
-		</div>
-		<div class={[' mt-16 leading-snug text-balance sm:max-md:max-w-lg']}>
-			<Markdown text={student.description || ''} />
-		</div>
-	</div> -->
-	<div class="col-start-2- col-span-5">
-		{#each projects as project}
-			<ProjectRow {project} students={project.expand.students} />
-		{/each}
-	</div>
-</div>
+<!-- <div class="mb-4">
+	Projets <sup>{projects?.length}</sup>
+</div> -->
 
 <svelte:head>
 	<title

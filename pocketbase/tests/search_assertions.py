@@ -81,3 +81,10 @@ assert search('zoe', student_page=999)['students']['page'] == 2
 call('/api/annuel/search?' + urllib.parse.urlencode({'q': 'ecole', 'annee': "2026 OR 1=1"}), expected=400)
 print('PASS year filters, direct students without projects, private students excluded, independent student pagination')
 print('All search API checks passed.')
+
+# The student loader uses exact matching through the expanded relation ID.
+legacy = call('/api/collections/projects/records?' + urllib.parse.urlencode({'filter': 'students ~ "emilietest00000" && draft = false', 'perPage': 200, 'fields': 'id'}))
+exact = call('/api/collections/projects/records?' + urllib.parse.urlencode({'filter': 'students.id ?= "emilietest00000" && draft = false', 'perPage': 200, 'fields': 'id'}))
+assert {p['id'] for p in exact['items']} == {p['id'] for p in legacy['items']}
+assert len(exact['items']) > 1
+print('PASS exact student relation filtering preserves collaborative projects')

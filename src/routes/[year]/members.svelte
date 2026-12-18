@@ -28,7 +28,9 @@
 	L’équipe de l’Annuel <sup>{members.length}</sup>
 </div>
 <div class="mb-8">
-	<div class="grid grid-cols-9 gap-x-4 gap-y-8 **:leading-tight!">
+	<div
+		class="grid grid-cols-4 gap-x-2 gap-y-4 **:leading-tight! max-sm:text-xs md:grid-cols-9 md:gap-x-4 md:gap-y-8"
+	>
 		{#each groups as { role, children }, i}
 			{#each children as member}
 				<StudentCard student={member?.expand?.student} subtitle={role.name} />

@@ -67,9 +67,9 @@
 	>
 		<Media {project} {file} {meta} />
 	</div>
-	{#if meta.caption}
-		<div class="mt-1 mb-gap leading-tight lg:mt-1.5">{meta.caption}</div>
-	{/if}
+	<!-- {#if meta.caption}
+		<div class="mt-0.5 mb-2 text-sm leading-tight">{meta.caption}</div>
+	{/if} -->
 </div>
 
 <style>

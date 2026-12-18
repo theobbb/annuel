@@ -17,11 +17,16 @@
 </script>
 
 {#if open}
-	<div id="select-year" class="-mx-page-x bg-black/80 px-page-x py-4 text-white">
+	<div
+		id="select-year"
+		class={['-mx-page-x bg-black/85 px-page-x py-4 text-white', open ? '' : '']}
+	>
 		<div class=" grid grid-cols-7 gap-4">
 			{#each page.data.years as year}
 				<a class="group relative block" href="/{year.id}">
 					<div class="pointer-events-none absolute -inset-2 ring-white/80 group-hover:ring"></div>
+					<div class="text-base">{year.id}</div>
+
 					<div>
 						{#if year.poster}
 							<Image
@@ -36,7 +41,6 @@
 							<div class="aspect-2/3 inset-ring"></div>
 						{/if}
 					</div>
-					<div class="text-2xl">{year.id}</div>
 				</a>
 			{/each}
 		</div>

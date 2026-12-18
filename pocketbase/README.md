@@ -150,3 +150,7 @@ If the GHCR package is private, configure pull access on the Coolify builder.
 The named volume `pocketbase_data` contains the database and local uploads.
 The SvelteKit frontend can deploy separately and use `POCKETBASE_URL` to
 point at the PocketBase API.
+
+## Loading indexes
+
+`1797422403_annuel_loading_indexes.js` adds composite indexes for published year catalogs/counts, student programme totals and team ordering. It changes no records or access rules and requires no new hooks. Deploy it with the tenant migrations; the existing startup process applies it. The SvelteKit loading optimizations work with the existing API before the migration, but indexed queries become available after it runs.

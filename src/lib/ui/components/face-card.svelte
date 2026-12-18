@@ -5,14 +5,17 @@
 	import ProgramCode from '$lib/ui/components/program-code.svelte';
 	import Image from './media/image.svelte';
 
-	const { student, link = true }: { student?: StudentsRecord | null | undefined; link?: boolean } =
-		$props();
+	const {
+		student,
+		link = true,
+		year: custom_year
+	}: { student?: StudentsRecord | null | undefined; link?: boolean; year?: string } = $props();
 
 	const program: ProgramsRecord | null | undefined = $derived(
 		student ? page.data.program_map.get(student.program || '') : null
 	);
 
-	const year = $derived(page.data.year);
+	const year = $derived(custom_year || page.data.year);
 </script>
 
 <!-- <div class=" aspect-2/3 bg-placeholder"></div> -->
@@ -27,9 +30,9 @@
 			reveal
 			class="h-full object-cover"
 		/>
-		{#if link}
+		<!-- {#if link}
 			<ArrowHover />
-		{/if}
+		{/if} -->
 	</div>
 	{#if link}
 		<a

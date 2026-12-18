@@ -32,16 +32,10 @@
 		Archives (+)
 	</a>
 </Header>
-<div class="mt-2-">
-	<div class=" bg-accent- py-1- mx-auto w-fit px-2 text-center leading-[110%]">
-		une exposition
-		<br class="sm:hidden" />
-		des finissant.es
-		<br />
-		<span class="inline-block text-right max-sm:w-full">de l’École de design</span>
-		<br class="sm:hidden" />
-		<span class="inline-block text-right max-sm:w-full">de l’UQAM</span>
-	</div>
+<div class="mx-auto mb-4 w-fit text-center leading-[110%]">
+	une exposition des finissant.es
+	<br />
+	de l’École de design de l’UQAM
 </div>
 <!-- <Sprite /> -->
 <!-- <div class="mt-16 grid gap-gap leading-[1.2] sm:grid-cols-2">
@@ -53,9 +47,9 @@
 >
 	<Video {data} />
 </div>
-<div class="mt-4 columns-6 text-sm leading-[110%] contain-[inline-size]">
+<div class="mt-4 columns-3 text-xs leading-[110%] contain-[inline-size] md:columns-6 md:text-sm">
 	<!-- <div class="text-eyebrow">Projets</div> -->
-	<div class="-mt-1.5 text-2xl uppercase">Projets</div>
+	<!-- <div class="-mt-1.5 text-2xl uppercase">Projets</div> -->
 
 	{#each data.projects as project}
 		<div class="truncate">
@@ -63,9 +57,11 @@
 		</div>
 	{/each}
 </div>
-<div class="mt-4 columns-8 text-sm leading-[110%] text-muted contain-[inline-size]">
+<div
+	class="mt-4 columns-4 text-xs leading-[110%] text-muted contain-[inline-size] md:columns-8 md:text-sm"
+>
 	<!-- <div class="text-eyebrow">Projets</div> -->
-	<div class="-mt-1.5 text-2xl uppercase">Finissant.es</div>
+	<!-- <div class="-mt-1.5 text-2xl uppercase">Finissant.es</div> -->
 
 	{#each data.students as student}
 		<div class="">

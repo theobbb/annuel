@@ -7,18 +7,26 @@
 
 	import { init_seed } from '$lib/store/seed-ctx.svelte';
 	import SelectYear from '$lib/ui/components/select-year.svelte';
+	import { page } from '$app/state';
+	import { init_search } from '$lib/store/search-context.svelte';
+	import SearchDrawer from '$lib/ui/components/search/search-drawer.svelte';
 
 	const { data, children } = $props();
 
 	init_seed(data.seed);
+	const search = init_search();
+	$effect(() => search.sync(page.state, page.url));
 </script>
 
-<div class="mx-page-x text-base leading-normal antialiased">
-	<div class="mx-auto grid min-h-svh w-full max-w-480 grid-rows-[1fr_auto]">
-		<div class="">
-			<SelectYear />
-			{@render children()}
+<div data-page-background>
+	<div class="mx-page-x text-sm leading-normal antialiased md:text-base">
+		<div class="mx-auto grid min-h-svh w-full max-w-480 grid-rows-[1fr_auto]">
+			<div class="">
+				<SelectYear />
+				{@render children()}
+			</div>
+			<Footer />
 		</div>
-		<Footer />
 	</div>
 </div>
+{#if search.drawer}<SearchDrawer state={search.drawer} />{/if}

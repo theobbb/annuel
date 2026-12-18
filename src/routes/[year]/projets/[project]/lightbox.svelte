@@ -13,7 +13,8 @@
 	import { get_media_type } from '$lib/utils/media-type';
 	import { page } from '$app/state';
 	import { url_query_param } from '$lib/utils/url';
-	import { goto } from '$app/navigation';
+	import { pushState, replaceState, afterNavigate } from '$app/navigation';
+	import { tick } from 'svelte';
 	import Media from './media.svelte';
 
 	let {
@@ -24,42 +25,135 @@
 		files: LightboxItem[];
 	} = $props();
 
-	const index: number | null = $derived(Number(page.url.searchParams.get('media')) || null);
+	const index: number | null = $derived(
+		page.state.lightboxIndex !== undefined
+			? page.state.lightboxIndex
+			: Number(page.url.searchParams.get('media')) || null
+	);
 
 	const current_item = $derived(index !== null ? (files[index - 1] ?? null) : null);
 
+	afterNavigate(async () => {
+		// Initial afterNavigate runs before the router finishes hydration.
+		await tick();
+		// A direct media URL also gets a single entry to return to the project.
+		if (current_item && index !== null && !page.state.lightboxOpened) {
+			const selected = index;
+			const origin = url_query_param(window.location.href, { media: null });
+			replaceState(origin, { ...page.state, lightboxIndex: null, lightboxOpened: false });
+			pushState(url_query_param(origin, { media: String(selected) }), {
+				...page.state,
+				lightboxIndex: selected,
+				lightboxOpened: true
+			});
+		}
+	});
+
 	function close() {
-		goto_file(null);
+		if (page.state.lightboxOpened) history.back();
+		else goto_file(null);
 	}
 
 	function goto_file(index: number | null) {
-		const url = url_query_param(page.url.href, { media: index ? String(index) : null });
-		goto(url, { noScroll: true });
+		const url = url_query_param(window.location.href, { media: index ? String(index) : null });
+		replaceState(url, { ...page.state, lightboxIndex: index });
 	}
 
 	function goto_prev_file() {
-		if (!index) return;
+		if (!index || files.length < 2) return;
 		goto_file(index == 1 ? files.length : index - 1);
 	}
 
 	function goto_next_file() {
-		if (!index) return;
+		if (!index || files.length < 2) return;
 
 		goto_file(index == files.length ? 1 : index + 1);
 	}
 
-	function on_backdrop_click(e: MouseEvent) {
-		if (e.target === e.currentTarget) close();
+	const interactive =
+		'a, button, input, select, textarea, video, audio, summary, [role="button"], [role="link"], [contenteditable], [class*="cursor-pointer"]';
+	let pointer_type = '';
+	function on_lightbox_click(event: MouseEvent) {
+		if (event.defaultPrevented || event.button !== 0 || event.detail === 0) return;
+		if (pointer_type !== 'mouse' || (event.target as Element).closest(interactive)) return;
+		goto_next_file();
+	}
+
+	let track = $state<HTMLDivElement>();
+	function align_track() {
+		if (track && index !== null)
+			track.scrollTo({ left: (index - 1) * track.clientWidth, behavior: 'instant' });
+	}
+	$effect(() => {
+		if (track && index !== null) align_track();
+	});
+
+	function carousel(node: HTMLDivElement) {
+		let timer: ReturnType<typeof setTimeout>;
+		let destroyed = false;
+		let touching = false;
+		const settle = () => {
+			clearTimeout(timer);
+			if (touching || !node.clientWidth) return;
+			const selected = Math.round(node.scrollLeft / node.clientWidth) + 1;
+			if (selected >= 1 && selected <= files.length && selected !== index) goto_file(selected);
+		};
+		const scroll = () => {
+			clearTimeout(timer);
+			timer = setTimeout(settle, 180);
+		};
+		const touch_start = () => {
+			touching = true;
+			clearTimeout(timer);
+		};
+		const touch_end = (event: TouchEvent) => {
+			touching = event.touches.length > 0;
+			if (!touching) scroll();
+		};
+		const wheel = (event: WheelEvent) => {
+			if (!event.ctrlKey) event.preventDefault();
+		};
+		const observer = new ResizeObserver(align_track);
+		observer.observe(node);
+		node.addEventListener('touchstart', touch_start, { passive: true });
+		node.addEventListener('touchend', touch_end, { passive: true });
+		node.addEventListener('touchcancel', touch_end, { passive: true });
+		node.addEventListener('scroll', scroll, { passive: true });
+		node.addEventListener('scrollend', settle);
+		node.addEventListener('wheel', wheel, { passive: false });
+		void tick().then(() => {
+			if (!destroyed) align_track();
+		});
+		return {
+			destroy() {
+				destroyed = true;
+				clearTimeout(timer);
+				observer.disconnect();
+				node.removeEventListener('touchstart', touch_start);
+				node.removeEventListener('touchend', touch_end);
+				node.removeEventListener('touchcancel', touch_end);
+				node.removeEventListener('scroll', scroll);
+				node.removeEventListener('scrollend', settle);
+				node.removeEventListener('wheel', wheel);
+			}
+		};
 	}
 
 	function on_keydown(e: KeyboardEvent) {
 		if (index === null) return;
-		if (e.key === 'Escape') close();
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			close();
+		}
+		if ((e.target as Element).closest('video, audio, input, textarea, select, [contenteditable]'))
+			return;
 		if (e.key === 'ArrowLeft') {
+			e.preventDefault();
 			e.stopPropagation();
 			goto_prev_file();
 		}
 		if (e.key === 'ArrowRight') {
+			e.preventDefault();
 			e.stopPropagation();
 			goto_next_file();
 		}
@@ -69,114 +163,105 @@
 	let strip = $state<HTMLElement>();
 	$effect(() => {
 		if (!strip || index === null) return;
-		const thumb = strip.children[index] as HTMLElement | undefined;
+		const thumb = strip.children[index - 1] as HTMLElement | undefined;
 		thumb?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
 	});
 </script>
 
 <svelte:window onkeydown={on_keydown} />
 
-<!-- Prev / Next — overlaid on media -->
-
-{#snippet nav()}
-	{#if files.length > 1}
-		<button
-			onclick={goto_prev_file}
-			aria-label="Précédent"
-			class="-order-1 -m-2 flex -translate-y-1/2 cursor-pointer
-						       items-center justify-center p-2 text-xl
-						       transition-opacity duration-150 not-hover:opacity-35"
-		>
-			<span class="icon-[ri--arrow-left-long-line]"></span>
-		</button>
-		<button
-			onclick={goto_next_file}
-			aria-label="Suivant"
-			class="-m-2 flex -translate-y-1/2 cursor-pointer
-						       items-center justify-center p-2 text-xl
-						       transition-opacity duration-150 not-hover:opacity-35"
-		>
-			<span class="icon-[ri--arrow-right-long-line]"></span>
-		</button>
-	{/if}
-{/snippet}
-
 {#if current_item !== null}
 	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 	<div
-		class="lightbox fixed inset-0 z-500 h-lvh"
-		onclick={on_backdrop_click}
+		class="lightbox fixed inset-0 z-500 h-dvh"
+		onpointerdown={(event) => (pointer_type = event.pointerType)}
+		onclick={on_lightbox_click}
 		role="dialog"
 		aria-modal="true"
-		aria-label="Aperçu du fichier {current_item.index + 1}"
+		aria-label="Aperçu du fichier {current_item.index}"
 		tabindex="0"
 	>
-		<div class="grid h-svh w-full grid-rows-[auto_1fr_auto] gap-gap p-gap pt-1.5">
-			<!-- Close -->
-			<div class="grid-10 -mb-2- gap-0!">
-				<div
-					class="col-span-1 col-start-3 flex text-center tracking-widest
-		            text-muted select-none"
-				>
+		<div class="grid h-full w-full grid-rows-[minmax(0,1fr)_auto_auto] gap-4 p-page-x">
+			<div class="relative min-h-0">
+				<div class="absolute top-0 left-0 z-20 w-32 text-sm tracking-widest select-none">
 					<span>{current_item.index}</span>
 					<span class="opacity-40">/</span>
 					<span>{files.length}</span>
 				</div>
-				<!-- Caption -->
-				{#if current_item.meta.caption}
-					<div class="col-span-full leading-snug max-lg:order-4 max-lg:mt-4 md:col-span-6">
-						{current_item.meta.caption}
-					</div>
-				{/if}
 				<button
 					onclick={close}
 					aria-label="Fermer"
-					class="-col-end-1 -m-2 flex cursor-pointer justify-end
-				       gap-2 border-none bg-transparent p-2
-				       whitespace-nowrap transition-opacity duration-150 hover:underline hover:opacity-100"
+					class="absolute top-0 right-0 z-20 w-32 cursor-pointer text-right text-sm uppercase hover:underline"
 				>
 					Fermer (x)
 				</button>
+
+				<!-- Native touch scrolling; controls remain outside the slide track. -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					bind:this={track}
+					use:carousel
+					class="-mx-page-x flex h-full touch-pan-x touch-pinch-zoom snap-x snap-mandatory scrollbar-none gap-[calc(var(--spacing-page-x)*2)] overflow-x-auto overflow-y-hidden overscroll-x-contain px-page-x"
+					ondragstart={(event) => event.preventDefault()}
+					onpointerdown={(event) => {
+						if (event.pointerType === 'mouse' && !(event.target as Element).closest(interactive))
+							event.preventDefault();
+					}}
+				>
+					{#each files as item (item.file)}
+						<div
+							class="lightbox-stage [container-type:size] relative h-full w-full shrink-0 snap-center snap-always"
+							style="--media-ratio: {item.meta?.aspect_ratio || 1}"
+							aria-hidden={item.index !== index}
+							inert={item.index !== index}
+						>
+							<div
+								class="absolute left-1/2 -translate-x-1/2 overflow-hidden
+									[&_img]:block [&_img]:size-full [&_img]:object-contain
+									[&_video]:block [&_video]:size-full [&_video]:object-contain"
+								style="top: var(--media-top); width: var(--media-width); aspect-ratio: var(--media-ratio);"
+							>
+								{#if !item.meta.mux_playback_id || item.index === index}
+									<Media {project} file={item.file} meta={item.meta} lightbox />
+								{:else}
+									<img
+										src="https://image.mux.com/{item.meta.mux_playback_id}/thumbnail.jpg"
+										alt=""
+										loading="lazy"
+									/>
+								{/if}
+								<div
+									class="pointer-events-none absolute inset-0 inset-ring"
+									aria-hidden="true"
+								></div>
+							</div>
+						</div>
+					{/each}
+				</div>
 			</div>
 
-			<!-- Counter -->
-
-			<!-- Media -->
-			<div class="relative -mx-gap h-full">
-				<div class="absolute inset-0 flex items-center justify-center">
-					{#key index}
-						<div
-							class="overflow-hidden inset-ring"
-							style="
-                aspect-ratio: {current_item.meta?.aspect_ratio ?? 'auto'};
-                height: min(100%, calc(100vw / {current_item.meta?.aspect_ratio ?? 1}));
-                max-width: 100%;
-            "
-						>
-							<Media {project} file={current_item.file} meta={current_item.meta} lightbox />
-						</div>
-					{/key}
-					<!-- <div class="hidden md:contents">{@render nav()}</div> -->
-				</div>
+			<div class="max-h-[20dvh] overflow-y-auto text-center leading-snug">
+				{#if current_item.meta.caption}{current_item.meta.caption}{/if}
 			</div>
 
 			<!-- Thumbnail strip -->
 			{#if files.length > 1}
 				<div
 					bind:this={strip}
-					class="scrollbar-none -mx-gap flex gap-2.5
-				       overflow-x-auto px-gap py-2"
+					class="-mx-page-x flex scrollbar-none gap-1
+				       overflow-x-auto px-page-x"
 				>
 					{#each files as item}
 						{@const thumb_media = get_media_type(item.file)}
 						<button
 							onclick={() => goto_file(item.index)}
-							aria-label="Fichier {item.index + 1}"
-							class="shrink-0 cursor-pointer overflow-hidden border-none
-						       bg-transparent p-0 transition-opacity duration-150
-						       {item.index === index
-								? 'opacity-100 outline outline-offset-4 outline-current'
-								: 'opacity-50 saturate-50 hover:opacity-70'}"
+							aria-label="Fichier {item.index}"
+							class={[
+								'overflow-hidden- relative shrink-0 cursor-pointer border-none bg-transparent p-1.5 transition-opacity duration-150 hover:inset-ring',
+								item.index === index
+									? 'opacity-100 inset-ring'
+									: 'opacity-50 saturate-50 hover:opacity-70'
+							]}
 						>
 							{#if item.meta.mux_playback_id}
 								<div
@@ -213,6 +298,18 @@
 		animation: lb-in 0.18s ease both;
 	}
 
+	.lightbox-stage {
+		/* Each top control reserves 8rem. A height-fitted image that exceeds
+		   that middle space moves down by one control row (including its gap). */
+		--control-row: 2rem;
+		--media-top: clamp(
+			0px,
+			round(up, calc(100cqh * var(--media-ratio) - (100cqw - 16rem)), var(--control-row)),
+			var(--control-row)
+		);
+		--media-width: min(100cqw, calc((100cqh - var(--media-top)) * var(--media-ratio)));
+	}
+
 	/* Hide scrollbar but keep scroll functionality */
 	.scrollbar-none {
 		scrollbar-width: none;
@@ -220,28 +317,4 @@
 	.scrollbar-none::-webkit-scrollbar {
 		display: none;
 	}
-
-	/* @keyframes lb-in {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-
-	.animate-media-in {
-		animation: media-in 0.22s ease both;
-	}
-
-	@keyframes media-in {
-		from {
-			opacity: 0;
-			transform: translateY(6px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	} */
 </style>

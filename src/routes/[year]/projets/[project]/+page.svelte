@@ -4,7 +4,7 @@
 	import Student from '$lib/ui/components/student.svelte';
 	import RecordHeader from '$lib/ui/components/record/record-header.svelte';
 	import File, { seed_meta_file } from './file.svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, goto, pushState } from '$app/navigation';
 	import { use_seed } from '$lib/store/seed-ctx.svelte.js';
 	import Lightbox, { type LightboxItem } from './lightbox.svelte';
 	import { url_query_param } from '$lib/utils/url.js';
@@ -102,8 +102,8 @@
 	const seasons = ['Automne', 'Hiver', 'Été'];
 
 	function goto_file(index: number | null) {
-		const url = url_query_param(page.url.href, { media: index ? String(index) : null });
-		goto(url, { noScroll: true });
+		const url = url_query_param(window.location.href, { media: index ? String(index) : null });
+		pushState(url, { ...page.state, lightboxIndex: index, lightboxOpened: true });
 	}
 </script>
 
@@ -162,7 +162,7 @@
 </RecordHeader> -->
 
 <div class="grid grid-cols-5 gap-8 text-sm">
-	<div class=" mt-12">
+	<div class="mt-12 max-md:col-span-full">
 		<div class="sticky top-24">
 			<div class="mb-16 leading-snug">
 				<div class="text-eyebrow">Projet par</div>
@@ -175,14 +175,14 @@
 			</div>
 		</div>
 	</div>
-	<div class="col-span-3">
-		<div class="grid grid-cols-5 gap-gap">
+	<div class="col-span-3 max-md:col-span-full">
+		<div class="grid grid-cols-5 gap-3">
 			{#each files as { file, meta, index }}
 				<File {project} {file} {meta} {index} onclick={(index) => goto_file(index)} />
 			{/each}
 		</div>
 	</div>
-	<div>
+	<div class="flex flex-col justify-between max-md:col-span-full max-md:row-start-2">
 		<div class="sticky top-24 mt-12 space-y-4 leading-snug">
 			{#if project.session}
 				{@const [session_year, session_season] = project.session.split('.')}
@@ -209,16 +209,39 @@
 				</div>
 			{/if}
 		</div>
+		<div class="sticky bottom-2.5 max-md:hidden">
+			{#if next_id}
+				<a
+					href="/{page.params.year}/projets/{next_id}"
+					class="-mx-2 -my-1 flex w-fit items-center gap-1 px-2 py-1 text-right uppercase"
+				>
+					<span>Projet suivant</span>
+					<div class="icon-[ri--arrow-right-long-line] translate-y-0.5"></div>
+				</a>
+			{/if}
+		</div>
 	</div>
 </div>
 
 <Lightbox {project} {files} />
 
+{#if next_id}
+	<div class="mt-4 flex justify-end">
+		<a
+			href="/{page.params.year}/projets/{next_id}"
+			class="-mx-2 -my-1 flex w-fit items-center gap-0.5 px-2 py-1 text-right uppercase md:hidden"
+		>
+			<span>Projet suivant</span>
+			<div class="icon-[ri--arrow-right-long-line]"></div>
+		</a>
+	</div>
+{/if}
+
 {#if related_projects.length}
-	<div class="mt-48">
-		<div class="mb-2 text-eyebrow">Projets connexes</div>
-		<div class="grid- grid-cols-5 gap-4">
-			<div class="col-span-4 col-start-2 grid grid-cols-5 gap-4">
+	<div class="mt-32 mb-12 md:mt-48">
+		<div class="text-eyebrow- mb-2 text-xl uppercase">Projets connexes</div>
+		<div class="gap-4">
+			<div class="col-span-4 col-start-2 grid grid-cols-2 gap-4 md:grid-cols-5">
 				{#each related_projects as related_project}
 					<ProjectCard project={related_project} students={related_project.expand.students} />
 					<!-- <ProjectRow project={related_project} students={related_project.expand.students} /> -->
@@ -228,7 +251,7 @@
 	</div>
 {/if}
 
-<div class="mt-32 flex items-center justify-between gap-gap leading-tight text-balance">
+<!-- <div class="mt-32 flex items-center justify-between gap-gap leading-tight text-balance">
 	<a
 		href="/{page.params.year}/projets"
 		onclick={on_back}
@@ -246,7 +269,7 @@
 			<div class="icon-[ri--arrow-right-long-line] translate-y-0.5"></div>
 		</a>
 	{/if}
-</div>
+</div> -->
 
 <svelte:window
 	onkeydown={(e) => {

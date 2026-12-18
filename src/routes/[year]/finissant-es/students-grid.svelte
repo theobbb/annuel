@@ -8,7 +8,7 @@
 	const { students }: { students: StudentsRecord[] } = $props();
 </script>
 
-<div class="grid grid-cols-2 gap-4 gap-y-6 sm:grid-cols-3 md:grid-cols-5 lg:gap-4 xl:grid-cols-9">
+<div class="grid grid-cols-3 gap-4 gap-y-6 md:grid-cols-5 lg:gap-3 xl:grid-cols-9">
 	{#each students as student, i}
 		<StudentCard {student} />
 		<!-- <div class="group/student relative">

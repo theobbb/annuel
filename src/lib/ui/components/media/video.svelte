@@ -20,6 +20,21 @@
 
 	let hls: Hls | null = null;
 	let is_ready = $state(false);
+	let visible = $state(false);
+
+	function load_when_visible(node: HTMLVideoElement) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					visible = true;
+					observer.disconnect();
+				}
+			},
+			{ rootMargin: '200px' }
+		);
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
 
 	function initHls() {
 		if (!video) return;
@@ -53,7 +68,7 @@
 	}
 
 	$effect(() => {
-		if (video && src) {
+		if (video && src && visible) {
 			initHls();
 		}
 	});
@@ -65,9 +80,10 @@
 
 <video
 	bind:this={video}
+	use:load_when_visible
 	{loop}
 	playsinline
-	preload="auto"
+	preload="metadata"
 	controls
 	onloadedmetadata={() => (is_ready = true)}
 	{...props}

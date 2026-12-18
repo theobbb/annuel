@@ -17,7 +17,7 @@
 <footer
 	class="relative z-200 flex flex-col justify-between overflow-hidden bg-background pt-4 pb-4 text-sm leading-relaxed md:pb-5"
 >
-	<div class="mx-auto flex gap-4 uppercase">
+	<div class="mx-auto flex gap-4 uppercase max-md:flex-col">
 		<div class=" mx-auto flex gap-4 uppercase">
 			<!-- <h2 class="mb-8">Annuel de design [<a href="/archives">{year}</a>]</h2> -->
 			{#each socials as { url, name }}

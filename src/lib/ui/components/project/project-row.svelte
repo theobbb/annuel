@@ -8,15 +8,21 @@
 	const {
 		project,
 		students,
-		reverse = false
-	}: { project: ProjectsRecord; students: StudentsRecord[]; reverse?: boolean } = $props();
+		reverse = false,
+		max = 4
+	}: {
+		project: ProjectsRecord;
+		students: StudentsRecord[];
+		reverse?: boolean;
+		max?: number;
+	} = $props();
 
 	const files = $derived.by(() => {
 		const arr = project.files
 			?.filter(
 				(f, i) => get_media_type(f) == 'image' && !Boolean(project.meta_files?.[i]?.mux_upload_id)
 			)
-			?.slice(0, 4);
+			?.slice(0, max);
 		if (!arr?.length) {
 			if (project.thumbnail) return [project.thumbnail];
 		}
@@ -26,15 +32,27 @@
 	const n_files = $derived(files?.length || 0);
 </script>
 
-<div class={['group py-gap- relative grid grid-cols-5 flex-col gap-y-2 not-last:mb-8 sm:gap-4']}>
-	<div class={['group/title text-base text-balance', reverse ? 'col-start-5 row-start-1' : '']}>
-		<div class="pointer-events-none relative -mt-1 block leading-tight lg:pr-6">
+<div
+	class={[
+		'group py-gap- relative grid grid-cols-[repeat(calc(var(--max)+1),minmax(0,1fr))] flex-col gap-y-1.5 not-last:mb-8 sm:gap-4'
+	]}
+	style="--max: {max};"
+>
+	<div
+		class={[
+			'group/title text-sm text-balance max-md:mt-px max-md:gap-2 max-sm:col-span-full max-sm:row-start-2 max-sm:flex max-sm:grid-cols-2 md:text-base',
+			reverse ? 'col-start-[calc(var(--max)+1)] row-start-1' : ''
+		]}
+	>
+		<div class="pointer-events-none relative block leading-tight max-md:max-w-1/2 sm:-mt-1 lg:pr-6">
 			{project.name}
 		</div>
-		<div class="mt-1 text-muted"><Students {students} /></div>
+		<div class="text-muted"><Students {students} /></div>
 	</div>
-	<div class="col-span-full grid grid-cols-4 gap-2 max-lg:my-gap lg:col-span-4">
-		{#each { length: 4 - n_files } as placeholder}
+	<div
+		class="col-span-full grid grid-cols-3 gap-2 md:col-span-(--max) md:grid-cols-[repeat(calc(var(--max)),minmax(0,1fr))]"
+	>
+		{#each { length: max - n_files } as placeholder}
 			<div class="aspect-4/5 bg-black/3 inset-ring inset-ring-black/10"></div>
 		{/each}
 		{#each files as file, i}

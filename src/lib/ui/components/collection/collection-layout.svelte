@@ -90,4 +90,4 @@
 		</div> -->
 	</div>
 </div>
-<div class="">{@render children()}</div>
+<div class="mb-16">{@render children()}</div>

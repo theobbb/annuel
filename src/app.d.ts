@@ -23,7 +23,11 @@ declare global {
 			program_stats: Map<string, ProgramStatsRecord>;
 			years: YearsRecord[];
 		}
-		// interface PageState {}
+		interface PageState {
+			lightboxIndex?: number | null;
+			lightboxOpened?: boolean;
+			searchDrawer?: import('$lib/utils/search-state').DrawerHistory | null;
+		}
 		// interface Platform {}
 	}
 }

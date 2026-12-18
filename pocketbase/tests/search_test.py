@@ -1,4 +1,5 @@
 """Run against a disposable database: python3 search_test.py /path/to/pocketbase."""
+import sqlite3
 import os
 from pathlib import Path
 import runpy
@@ -33,6 +34,17 @@ def main():
                  '--migrationsDir=' + str(root / 'pb_migrations'),
                  '--hooksDir=' + str(root / 'pb_hooks'), '--automigrate=false']
         subprocess.run([binary, 'migrate', 'up', *flags], check=True, capture_output=True, timeout=30)
+        with sqlite3.connect(root / 'pb_data/data.db') as db:
+            expected = {'idx_annuel_projects_year_draft', 'idx_annuel_students_year_draft_name',
+                        'idx_annuel_students_program_year_draft', 'idx_annuel_members_year_name'}
+            actual = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
+            assert expected <= actual, expected - actual
+            for table, index in [('projects', 'idx_annuel_projects_year_draft'),
+                                 ('students', 'idx_annuel_students_year_draft_name')]:
+                plan = db.execute('EXPLAIN QUERY PLAN SELECT id FROM ' + table +
+                                  ' WHERE year = ? AND draft = false', ['2026']).fetchall()
+                assert any(index in row[3] for row in plan), plan
+            print('PASS loading indexes exist and serve published year queries')
         with socket.socket() as listener:
             listener.bind(('127.0.0.1', 0))
             port = listener.getsockname()[1]

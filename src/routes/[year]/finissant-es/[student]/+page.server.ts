@@ -1,6 +1,7 @@
 import { pocketbase } from '$lib/pocketbase';
 import type { ProjectsRecord, StudentsRecord } from '$lib/pocketbase.types';
 
+import { compact_project, project_card_fields, type ProjectCard } from '$lib/server/catalog';
 import { error } from '@sveltejs/kit';
 
 export type Student = StudentsRecord & {
@@ -14,16 +15,22 @@ export type Student = StudentsRecord & {
 };
 
 export async function load({ params }) {
-	const student: StudentsRecord = await pocketbase.collection('students').getOne(params.student);
-
+	const [student, records] = await Promise.all([
+		pocketbase.collection('students').getOne<StudentsRecord>(params.student, {
+			filter: pocketbase.filter('year = {:year}', { year: params.year }),
+			fields:
+				'id,first_name,last_name,pronouns,headshot,program,email,socials,sort_projects,description,year'
+		}),
+		pocketbase.collection('projects').getFullList<ProjectCard>({
+			filter: pocketbase.filter('students.id ?= {:student} && draft = false', {
+				student: params.student
+			}),
+			expand: 'students',
+			fields: project_card_fields
+		})
+	]);
 	if (!student) error(404);
-
-	const projects: (ProjectsRecord & { expand: { students: StudentsRecord[] } })[] = await pocketbase
-		.collection('projects')
-		.getFullList({
-			filter: `students ~ "${params.student}" && draft = false`,
-			expand: 'students'
-		});
+	const projects = records.map(compact_project);
 
 	// 1. Normalize sort_projects into an array regardless of input type
 	let sortArray: string[] = [];

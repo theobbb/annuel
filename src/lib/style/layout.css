@@ -126,10 +126,6 @@ a:not(.no-hover):hover {
 .grid-10 {
 	@apply grid grid-cols-10 gap-gap;
 }
-h2 {
-	@apply text-xl leading-tight lg:text-2xl;
-	letter-spacing: -0.5%;
-}
 
 .shake,
 .link-shake:hover > div {

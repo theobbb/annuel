@@ -34,7 +34,7 @@
 					.join(' ')
 					.toLowerCase();
 
-				const haystack = string_normalize(`${p.name} ${p.description} ${students_text}`);
+				const haystack = string_normalize(`${p.name} ${students_text}`);
 				return haystack.includes(query);
 			}
 
@@ -63,9 +63,7 @@
 	<div
 		class={[
 			'',
-			view == 'grille'
-				? 'grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
-				: ''
+			view == 'grille' ? 'grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5' : ''
 		]}
 	>
 		{#each visible_projects as project (project.id)}
