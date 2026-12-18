@@ -241,7 +241,7 @@
 					class={[hovered ? 'shake' : '', 'ease transition duration-600']}
 				>
 					<!-- Rotate container: static rotation, also the ref for size measurement -->
-					<div bind:this={imageRefs[i]} style="rotate: {rotate}deg;" class="w-max">
+					<div bind:this={imageRefs[i]} style="rotate: {rotate}deg;" class="w-max shadow-lg">
 						<img
 							class="h-[60cqh] w-auto border bg-white"
 							src="{PUBLIC_POCKETBASE_URL}/api/files/years/{year.id}/{year.posters_0[i]}"

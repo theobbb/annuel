@@ -94,7 +94,7 @@
 		let touching = false;
 		const settle = () => {
 			clearTimeout(timer);
-			if (touching || !node.clientWidth) return;
+			if (touching || !node.clientWidth || index === null || !current_item) return;
 			const selected = Math.round(node.scrollLeft / node.clientWidth) + 1;
 			if (selected >= 1 && selected <= files.length && selected !== index) goto_file(selected);
 		};

@@ -14,13 +14,13 @@
 </script>
 
 <div class="group/student relative">
-	<div class="absolute -inset-2 group-hover/student:ring"></div>
+	<div class="absolute -inset-1.5 group-hover/student:inset-ring"></div>
 	<a class="block w-full no-underline" href="/{year}/finissant-es/{student.id}">
 		<div class="relative aspect-2/3 w-full bg-placeholder">
 			<FaceCard {student} link={false} />
 		</div>
 
-		<div class="mt-1 min-h-8 leading-tight lg:mt-2">
+		<div class="mt-1 min-h-8 leading-tight lg:mt-1.5">
 			<Student {student} ref={false} no_link={true} />
 			{#if subtitle}
 				<div class=" text-muted">{subtitle}</div>

@@ -47,33 +47,35 @@
 >
 	<Video {data} />
 </div>
-<div class="mt-4 columns-3 text-xs leading-[110%] contain-[inline-size] md:columns-6 md:text-sm">
-	<!-- <div class="text-eyebrow">Projets</div> -->
-	<!-- <div class="-mt-1.5 text-2xl uppercase">Projets</div> -->
+<div class="text-xs leading-[110%] md:text-sm">
+	<div class="relative -mx-page-x w-screen scrollbar-thin px-page-x py-4 max-sm:overflow-x-auto">
+		<div class="columns-9 contain-[inline-size] max-sm:w-[300vw] sm:columns-3 md:columns-6">
+			<!-- <div class="text-eyebrow">Projets</div> -->
+			<!-- <div class="-mt-1.5 text-2xl uppercase">Projets</div> -->
 
-	{#each data.projects as project}
-		<div class="truncate">
-			{project.name}
+			{#each data.projects as project}
+				<div class="truncate">
+					{project.name}
+				</div>
+			{/each}
 		</div>
-	{/each}
-</div>
-<div
-	class="mt-4 columns-4 text-xs leading-[110%] text-muted contain-[inline-size] md:columns-8 md:text-sm"
->
-	<!-- <div class="text-eyebrow">Projets</div> -->
-	<!-- <div class="-mt-1.5 text-2xl uppercase">Finissant.es</div> -->
-
-	{#each data.students as student}
-		<div class="">
-			<Student {student} reverse />
+	</div>
+	<div
+		class="relative -mx-page-x w-screen scrollbar-thin px-page-x max-sm:overflow-x-auto max-sm:py-2"
+	>
+		<div
+			class=" columns-12 text-muted contain-[inline-size] max-sm:w-[300vw] sm:columns-4 md:columns-8"
+		>
+			{#each data.students as student}
+				<div class="">
+					<Student {student} reverse />
+				</div>
+			{/each}
 		</div>
-	{/each}
+	</div>
 </div>
-<!-- <div class="mt-24 mb-32 md:mt-24 md:mb-48">
-	<Programs />
-</div> -->
-<div class="mx-auto mt-24"><Members /></div>
-<div class="sticky top-12 mt-24 mb-36 md:mb-48"><Sponsors /></div>
+<div class="mt-12"><Members /></div>
+<div class=" mx-auto mt-12 mb-24 max-w-250 md:mb-24"><Sponsors /></div>
 
 <div class="grid-10 lg:mt-24- hidden!">
 	<!-- <div class="col-span-2 mt-100 mr-12 max-w-50 text-sm leading-[110%]">

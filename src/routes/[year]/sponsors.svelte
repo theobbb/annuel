@@ -37,8 +37,11 @@
 	});
 </script>
 
-<div id="commanditaires" class="mb-12 scroll-mt-24 text-center leading-tight md:mb-16">
-	L’Annuel remercie ses précieux<br /> <span class="">commanditaires.</span> <br />
+<div
+	id="commanditaires"
+	class="mb-4 scroll-mt-24 text-center text-2xl leading-tight uppercase md:mb-8"
+>
+	Commanditaires {page.params.year}
 </div>
 
 <div class="mx-auto flex flex-col gap-[6vw] lg:gap-[3vw]">
@@ -75,13 +78,13 @@
 }: SponsorsRecord & {
 	i: number;
 })}
-	<div class={[' @container relative aspect-square border  ']}>
+	<div class={['border- @container relative aspect-square shadow-md inset-ring ']}>
 		<div class=" relative flex h-full w-full flex-col items-center justify-between">
 			<div class="pointer-events-none flex -translate-y-2.5 justify-center md:-translate-y-3">
 				<div class="icon-[bi--pin] text-2xl md:text-3xl"></div>
 			</div>
 
-			<div class="relative flex h-4/5 min-h-0 w-4/5 flex-1 items-center justify-center">
+			<div class="relative flex h-3/5 min-h-0 w-3/5 flex-1 items-center justify-center">
 				<img
 					class="h-full w-full object-contain"
 					src="{PUBLIC_POCKETBASE_URL}/api/files/sponsors/{id}/{logo}"
@@ -90,9 +93,7 @@
 			</div>
 
 			<div class="absolute- pointer-events-none right-0 bottom-0 left-0 flex justify-center">
-				<div
-					class="backdrop-blur-xs- px-2 py-1 text-center text-xs leading-tight text-muted italic lg:text-sm"
-				>
+				<div class="italic- px-2 py-1.5 text-center text-xs leading-tight text-muted lg:text-sm">
 					{name}
 				</div>
 			</div>

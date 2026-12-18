@@ -24,12 +24,12 @@
 	);
 </script>
 
-<div id="equipe" class="text-base- border-b- mb-gap scroll-mt-32 pb-2">
-	L’équipe de l’Annuel <sup>{members.length}</sup>
+<div id="equipe" class="scroll-mt-32 pb-2 text-center text-2xl uppercase">
+	Équipe <span>{page.params.year}</span>
 </div>
 <div class="mb-8">
 	<div
-		class="grid grid-cols-4 gap-x-2 gap-y-4 **:leading-tight! max-sm:text-xs md:grid-cols-9 md:gap-x-4 md:gap-y-8"
+		class="grid grid-cols-4 gap-2 text-sm **:leading-tight! max-sm:text-xs md:grid-cols-9 lg:gap-3"
 	>
 		{#each groups as { role, children }, i}
 			{#each children as member}

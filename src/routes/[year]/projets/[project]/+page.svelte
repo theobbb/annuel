@@ -4,7 +4,7 @@
 	import Student from '$lib/ui/components/student.svelte';
 	import RecordHeader from '$lib/ui/components/record/record-header.svelte';
 	import File, { seed_meta_file } from './file.svelte';
-	import { afterNavigate, goto, pushState } from '$app/navigation';
+	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { use_seed } from '$lib/store/seed-ctx.svelte.js';
 	import Lightbox, { type LightboxItem } from './lightbox.svelte';
 	import { url_query_param } from '$lib/utils/url.js';
@@ -103,6 +103,17 @@
 
 	function goto_file(index: number | null) {
 		const url = url_query_param(window.location.href, { media: index ? String(index) : null });
+		if (page.state.lightboxOpened) {
+			replaceState(url, { ...page.state, lightboxIndex: index });
+			return;
+		}
+		// The entry underneath must explicitly represent the closed lightbox,
+		// even when the page was originally loaded with a media parameter.
+		replaceState(url_query_param(window.location.href, { media: null }), {
+			...page.state,
+			lightboxIndex: null,
+			lightboxOpened: false
+		});
 		pushState(url, { ...page.state, lightboxIndex: index, lightboxOpened: true });
 	}
 </script>
