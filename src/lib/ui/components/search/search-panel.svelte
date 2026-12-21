@@ -216,7 +216,7 @@
 							{#each results.students.items as student (student.id)}
 								<!-- <StudentCard {student} year={student.year} subtitle="Annuel {student.year}" /> -->
 								<a
-									href="/{student.year}/finissant-es/{student.id}"
+									href="/{student.year}/finissant-es/{student.slug || student.id}"
 									class="group flex- relative block justify-between gap-4"
 								>
 									<div class="absolute -inset-2 group-hover:inset-ring"></div>
@@ -265,7 +265,7 @@
 								<article class="group relative grid grid-cols-3 gap-4">
 									<a
 										class="absolute inset-0"
-										href="/{project.year}/projets/{project.id}"
+										href="/{project.year}/projets/{project.slug || project.id}"
 										aria-label={project.name}
 									>
 										<div class="absolute -inset-2 group-hover:inset-ring"></div>
@@ -285,7 +285,7 @@
 									</div>
 									<div class="col-span-2 leading-tight">
 										<h3 class="mb-1">
-											<a href="/{project.year}/projets/{project.id}">
+											<a href="/{project.year}/projets/{project.slug || project.id}">
 												{project.name}
 											</a>
 										</h3>
@@ -294,7 +294,7 @@
 												{#each project.students as student}<li>
 														<a
 															class="relative z-10"
-															href="/{student.year}/finissant-es/{student.id}"
+															href="/{student.year}/finissant-es/{student.slug || student.id}"
 															><span class="opacity-70">[</span> {student.first_name}
 															{student.last_name} <span class="opacity-70">]</span></a
 														>

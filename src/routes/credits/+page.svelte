@@ -1,5 +1,10 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
+	const { data } = $props();
+	function student_url(id: string) {
+		const student = data.credit_students.get(id);
+		return `/${student?.year || '2026'}/finissant-es/${student?.slug || id}`;
+	}
 
 	let has_history = $state(false);
 	afterNavigate(({ from }) => {
@@ -53,12 +58,10 @@
 		</div>
 		<div class="ml-16 md:ml-32">
 			<div>
-				<a href="https://annuel-design.uqam.ca/2026/finissant-es/n070prkt1g74t1i">Kev Bourgeois</a>
+				<a href={student_url('n070prkt1g74t1i')}>Kev Bourgeois</a>
 			</div>
 			<div>
-				<a href="https://annuel-design.uqam.ca/2026/finissant-es/5pbynfcnme2flx6">
-					Cesar Enrique Ramos Irausquin
-				</a>
+				<a href={student_url('5pbynfcnme2flx6')}> Cesar Enrique Ramos Irausquin </a>
 			</div>
 		</div>
 		<div class="ml-24 md:ml-48">

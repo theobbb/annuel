@@ -22,6 +22,7 @@ declare global {
 			program_type_map: Map<string, ProgramTypesRecord>;
 			program_stats: Map<string, ProgramStatsRecord>;
 			years: YearsRecord[];
+			member_roles_by_student?: Map<string, string[]>;
 		}
 		interface PageState {
 			lightboxIndex?: number | null;

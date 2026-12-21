@@ -41,7 +41,7 @@
 					<h2 class="mt-1 text-balance">
 						{#if member?.expand?.student?.id}
 							<a
-								href="/{page.params.year}/finissant-es/{member?.expand?.student?.id}"
+								href="/{page.params.year}/finissant-es/{member?.expand?.student?.slug || member?.expand?.student?.id}"
 								class="group no-hover relative block text-base"
 							>
 								{member.name}

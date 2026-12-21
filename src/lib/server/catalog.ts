@@ -7,7 +7,7 @@ import { create_public_cache } from './public-cache';
 // Keep CMS edits immediate during development; production public lists refresh in 30s.
 export const public_data = create_public_cache(dev ? 0 : 30_000);
 export const project_card_fields =
-	'id,name,thumbnail,files,meta_files,students,year,expand.students.id,expand.students.first_name,expand.students.last_name,expand.students.program,expand.students.year';
+	'id,slug,name,thumbnail,files,meta_files,students,year,expand.students.id,expand.students.slug,expand.students.first_name,expand.students.last_name,expand.students.program,expand.students.year';
 export type ProjectCard = ProjectsRecord & { expand: { students: StudentsRecord[] } };
 
 // Cards need at most four still images, never captions, upload progress or video metadata.
@@ -40,7 +40,7 @@ export function student_catalog(year: string) {
 		pocketbase.collection('students').getFullList<StudentsRecord>({
 			filter: pocketbase.filter('year = {:year} && draft = false', { year }),
 			sort: 'last_name',
-			fields: 'id,first_name,last_name,pronouns,program,headshot,year'
+			fields: 'id,slug,first_name,last_name,pronouns,program,headshot,year'
 		})
 	);
 }

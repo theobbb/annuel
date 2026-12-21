@@ -1,30 +1,24 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { use_search } from '$lib/store/search-context.svelte';
-	import { url_query_param } from '$lib/utils/url';
-
 	import { onMount, type Snippet } from 'svelte';
-	import Tabs from './collection/tabs.svelte';
 	import { use_intersection_observer } from '$lib/utils/intersection-observer';
 	import type { ClassValue } from 'svelte/elements';
-	import Image from './media/image.svelte';
 	import { resolve } from '$app/paths';
+	import YearSelect from './year-select.svelte';
 
 	let {
 		scroll_top = $bindable(true),
 		class: cx,
-		title,
-		children
-	}: { scroll_top?: boolean; title?: string; class?: ClassValue; children?: Snippet } = $props();
+		title
+	}: { scroll_top?: boolean; title?: string; class?: ClassValue } = $props();
 
 	let menu_open = $state(false);
-	const archive_open = $derived(page.url.searchParams.get('annees') === '1');
 
 	//let scroll_top = $state(true);
 	let sentinel: HTMLDivElement;
 	const search = use_search();
 	const current_year = $derived(page.params.year || page.data.years[0]?.id || '2026');
-	const select_year_open = $derived(page.url.searchParams.get('annees') === '1');
 
 	function on_intersect(entry: IntersectionObserverEntry) {
 		// entry.isIntersecting === true  -> Sentinel is visible (User is at the TOP)
@@ -79,32 +73,22 @@
 			menu_open ? '' : 'pointer-events-none -translate-y-4 opacity-0'
 		]}
 	>
-		<div class="gap-4- flex flex-col items-center border-t text-center text-xl uppercase">
+		<div
+			class="gap-4- flex flex-col items-center border-t border-black/30 text-center text-xl uppercase"
+		>
 			{#each links as { name, href }, i}
 				{@const active = i == 0 ? page.route.id == '/[year]' : page.route.id?.startsWith(href)}
 				<a
 					href={resolve(href, { year: current_year })}
-					class={['block w-full  border-b py-2', active ? 'underline' : '']}
+					class={['block w-full  border-b border-black/30 py-2', active ? 'underline' : '']}
 				>
 					{name}
 				</a>
 			{/each}
 		</div>
 		<div class="mt-4 flex justify-between">
-			<a
-				class="-m-1.5 flex items-center gap-px p-1.5"
-				href={url_query_param(page.url.href, {
-					annees: select_year_open ? null : '1'
-				})}
-				aria-expanded={select_year_open}
-				aria-controls="select-year"
-				data-sveltekit-noscroll
-				data-sveltekit-keepfocus
-				data-sveltekit-replacestate
-			>
-				<span class={[archive_open ? 'underline' : '']}>{current_year}</span>
-				<div class="icon-[ri--expand-up-down-line]"></div>
-			</a>
+			<YearSelect />
+
 			<a class="-m-1.5 p-1.5 uppercase" href="/{current_year}/programmes">Programmes</a>
 		</div>
 	</div>
@@ -113,7 +97,7 @@
 			onclick={() => (menu_open = !menu_open)}
 			class="-m-1.5 flex cursor-pointer items-center justify-center p-1.5 text-3xl"
 		>
-			<div class="icon-[clarity--menu-line]"></div>
+			<div class={[menu_open ? 'icon-[clarity--close-line]' : 'icon-[clarity--menu-line]']}></div>
 		</button>
 	</div>
 	<div
@@ -131,20 +115,7 @@
 	</div>
 	<div class="flex justify-end text-right max-lg:hidden">
 		<div class="flex items-center gap-6 text-sm uppercase">
-			<a
-				class="flex items-center gap-px"
-				href={url_query_param(page.url.href, {
-					annees: select_year_open ? null : '1'
-				})}
-				aria-expanded={select_year_open}
-				aria-controls="select-year"
-				data-sveltekit-noscroll
-				data-sveltekit-keepfocus
-				data-sveltekit-replacestate
-			>
-				{current_year}
-				<div class="icon-[ri--expand-up-down-line]"></div>
-			</a>
+			<YearSelect />
 			<a class="" href="/{current_year}/programmes">Programmes</a>
 
 			<button

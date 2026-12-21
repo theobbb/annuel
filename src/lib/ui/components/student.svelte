@@ -16,7 +16,7 @@
 		year?: string;
 	} = $props();
 
-	const year = $derived(custom_year || page.params.year);
+	const year = $derived(custom_year || student.year || page.params.year);
 </script>
 
 {#snippet content()}
@@ -39,7 +39,7 @@
 	</div>
 {:else}
 	<a
-		href="/{year}/finissant-es/{student.id}"
+		href="/{year}/finissant-es/{student.slug || student.id}"
 		class="group/student pointer-events-auto relative z-10 w-fit whitespace-nowrap not-last:pb-0.5"
 	>
 		<span class="opacity-70">[</span> <span class="whitespace-normal">{@render content()}</span

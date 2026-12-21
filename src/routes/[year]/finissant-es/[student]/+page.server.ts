@@ -1,7 +1,7 @@
-import { pocketbase } from '$lib/pocketbase';
+import { route_record } from '$lib/server/route-record';
 import type { ProjectsRecord, StudentsRecord } from '$lib/pocketbase.types';
 
-import { compact_project, project_card_fields, type ProjectCard } from '$lib/server/catalog';
+import { compact_project, project_card_fields } from '$lib/server/catalog';
 import { error } from '@sveltejs/kit';
 
 export type Student = StudentsRecord & {
@@ -14,23 +14,17 @@ export type Student = StudentsRecord & {
 	};
 };
 
-export async function load({ params }) {
-	const [student, records] = await Promise.all([
-		pocketbase.collection('students').getOne<StudentsRecord>(params.student, {
-			filter: pocketbase.filter('year = {:year}', { year: params.year }),
-			fields:
-				'id,first_name,last_name,pronouns,headshot,program,email,socials,sort_projects,description,year'
-		}),
-		pocketbase.collection('projects').getFullList<ProjectCard>({
-			filter: pocketbase.filter('students.id ?= {:student} && draft = false', {
-				student: params.student
-			}),
-			expand: 'students',
-			fields: project_card_fields
-		})
-	]);
-	if (!student) error(404);
-	const projects = records.map(compact_project);
+export async function load({ params, url }) {
+	const record = await route_record<Student>('students', params.year, params.student, url, {
+		expand: 'projects(students).students',
+		fields: [
+			'id,slug,first_name,last_name,pronouns,headshot,program,email,socials,sort_projects,description,year',
+			...project_card_fields.split(',').map((field) => 'expand.projects(students).' + field)
+		].join(',')
+	});
+	if (!record) error(404);
+	const { expand, ...student } = record;
+	const projects = (expand?.['projects(students)'] ?? []).map(compact_project);
 
 	// 1. Normalize sort_projects into an array regardless of input type
 	let sortArray: string[] = [];

@@ -1,5 +1,6 @@
 import { pocketbase } from '$lib/pocketbase';
 import type { ProjectsRecord, StudentsRecord } from '$lib/pocketbase.types';
+import { route_record } from '$lib/server/route-record';
 import { compact_project } from '$lib/server/catalog';
 import { error } from '@sveltejs/kit';
 
@@ -17,13 +18,14 @@ export type ProjectsRecordExpanded = ProjectsRecord & {
 	};
 };
 
-export async function load({ params, locals }) {
+export async function load({ params, locals, url }) {
 	const related = 'expand.students.expand.projects(students)';
 	const fields = [
-		'id,name,description,students,background,foreground_white,thumbnail,files,meta_files,teacher,session,class',
-		'expand.students.id,expand.students.first_name,expand.students.last_name,expand.students.program',
+		'id,slug,name,description,students,background,foreground_white,thumbnail,files,meta_files,teacher,session,class',
+		'expand.students.id,expand.students.slug,expand.students.year,expand.students.first_name,expand.students.last_name,expand.students.program',
 		...[
 			'id',
+			'slug',
 			'name',
 			'thumbnail',
 			'files',
@@ -32,24 +34,28 @@ export async function load({ params, locals }) {
 			'year',
 			'students',
 			'expand.students.id',
+			'expand.students.slug',
+			'expand.students.year',
 			'expand.students.first_name',
 			'expand.students.last_name',
 			'expand.students.program'
 		].map((field) => related + '.' + field)
 	].join(',');
 	const [project, next] = await Promise.all([
-		pocketbase.collection('projects').getOne<ProjectsRecordExpanded>(params.project, {
-			filter: pocketbase.filter('year = {:year}', { year: params.year }),
+		route_record<ProjectsRecordExpanded>('projects', params.year, params.project, url, {
 			expand: 'students, students.projects(students).students',
 			fields
 		}),
 		pocketbase.collection('projects').getList<ProjectsRecord>(1, 1, {
-			filter: pocketbase.filter('draft = false && id != {:project} && year = {:year}', {
-				project: params.project,
-				year: params.year
-			}),
+			filter: pocketbase.filter(
+				'draft = false && id != {:project} && slug != {:project} && year = {:year}',
+				{
+					project: params.project,
+					year: params.year
+				}
+			),
 			sort: '@random',
-			fields: 'id',
+			fields: 'id,slug',
 			skipTotal: true
 		})
 	]);
@@ -61,7 +67,7 @@ export async function load({ params, locals }) {
 		if (relatedProjects)
 			student.expand['projects(students)'] = relatedProjects.map(compact_project);
 	}
-	const next_random_id = next.items[0]?.id;
+	const next_random_slug = next.items[0]?.slug;
 
-	return { project, next_random_id };
+	return { project, next_random_slug };
 }

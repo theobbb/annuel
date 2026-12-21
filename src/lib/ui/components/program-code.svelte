@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import type { ProgramsRecord, StudentsRecord } from '$lib/pocketbase.types';
+	import type { ProgramsRecord } from '$lib/pocketbase.types';
 
 	const { program }: { program?: ProgramsRecord } = $props();
 </script>
 
-<div class="absolute top-[3cqw] right-[3cqw] z-5">
+<div class="absolute top-0 right-0 z-5">
 	<div
-		class=" bg-background px-[2cqw] py-[1cqw] text-[6cqw] leading-[100%] font-[450] tracking-[0.02em] ring ring-foreground"
+		class=" bg-black/60 px-1 py-0.5 text-xs leading-[100%] tracking-wide text-white ring ring-foreground"
 	>
 		{program?.code}
 	</div>

@@ -47,6 +47,16 @@ migrate((app) => {
 		program: environment.id,
 		year: '2025'
 	});
+	for (const id of ['slugstudent0001', 'slugstudent0002'])
+		add('students', {
+			id,
+			first_name: 'Collision',
+			last_name: 'Slug',
+			year: '2026',
+			program: design.id
+		});
+	for (const id of ['slugproject0001', 'slugproject0002'])
+		add('projects', { id, name: 'Slug migration collision', year: '2026', students: [emilie.id] });
 	const hidden = add('students', {
 		id: 'hiddentest00001',
 		first_name: 'Secretstudent',

@@ -43,7 +43,7 @@
 					<div class="col-span-6 flex lg:col-span-2">
 						<a
 							onmouseenter={() => (hovered = student)}
-							href="/{page.params.year}/finissant-es/{student.id}"
+							href="/{page.params.year}/finissant-es/{student.slug || student.id}"
 							class={[hovered?.id == student.id && 'underline']}
 						>
 							{student.last_name}, {student.first_name}

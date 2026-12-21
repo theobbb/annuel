@@ -17,5 +17,5 @@ onRecordUpdate(
 );
 
 routerAdd('GET', '/api/annuel/search', (event) =>
-	require(__hooks + '/annuel-search-v2.js').search(event)
+	require(__hooks + '/annuel-search-v3.js').search(event)
 );

@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ProjectRow from '$lib/ui/components/project/project-row.svelte';
 	import Student from '$lib/ui/components/student.svelte';
-	import RecordHeader from '$lib/ui/components/record/record-header.svelte';
 	import File, { seed_meta_file } from './file.svelte';
 	import { afterNavigate, goto, pushState, replaceState } from '$app/navigation';
 	import { use_seed } from '$lib/store/seed-ctx.svelte.js';
@@ -26,12 +24,12 @@
 	);
 
 	const seed = use_seed();
-	const next_id = $derived.by(() => {
-		if (seed.projects?.length > 0) {
-			const index = seed.projects.indexOf(data.project.id);
-			return seed.projects[(index + 1) % seed.projects.length];
+	const next_slug = $derived.by(() => {
+		if (seed.project_year === page.params.year && seed.projects?.length > 0) {
+			const index = seed.projects.indexOf(data.project.slug || data.project.id);
+			if (index >= 0) return seed.projects[(index + 1) % seed.projects.length];
 		}
-		return data.next_random_id;
+		return data.next_random_slug;
 	});
 	let from_projects = $state(false);
 
@@ -120,58 +118,6 @@
 
 <Header title={project.name} />
 
-<!-- <RecordHeader
-	back_href="/{page.params.year}/projets"
-	description={project.description || ''}
-	title={project.name}
->
-
-
-	{#snippet aside()}
-		<div class="">
-			<div class="mb-16">
-				<div class="mb-1 border-b pb-0.5"><div class="text-muted">Projet par</div></div>
-				{#each project.expand.students as student}
-					<div><Student {student} /></div>
-				{/each}
-			</div>
-		</div>
-	{/snippet}
-
-	<div class="meta col-span-full grid grid-cols-4 gap-gap leading-[1.2]">
-		<div class="col-span-2">
-			{#if project.session}
-				{@const [session_year, session_season] = project.session.split('.')}
-				<div>
-					<div class=" text-muted">Session</div>
-					<div>
-						{seasons[Number(session_season)]}
-						20{session_year}
-					</div>
-				</div>
-			{/if}
-		</div>
-
-		<div class="col-span-2">
-			{#if project.class}
-				<div>
-					<div class=" text-muted">Cours</div>
-					<div>{project.class}</div>
-				</div>
-			{/if}
-		</div>
-		<div class="col-span-2">
-			{#if project.teacher}
-				<div>
-					<div class=" text-muted">Professeur.e</div>
-
-					<div>{project.teacher}</div>
-				</div>
-			{/if}
-		</div>
-	</div>
-</RecordHeader> -->
-
 <div class="grid grid-cols-5 gap-8 text-sm">
 	<div class="mt-12 max-md:col-span-full">
 		<div class="sticky top-24">
@@ -221,9 +167,9 @@
 			{/if}
 		</div>
 		<div class="sticky bottom-2.5 max-md:hidden">
-			{#if next_id}
+			{#if next_slug}
 				<a
-					href="/{page.params.year}/projets/{next_id}"
+					href="/{page.params.year}/projets/{next_slug}"
 					class="-mx-2 -my-1 flex w-fit items-center gap-1 px-2 py-1 text-right uppercase"
 				>
 					<span>Projet suivant</span>
@@ -236,10 +182,10 @@
 
 <Lightbox {project} {files} />
 
-{#if next_id}
+{#if next_slug}
 	<div class="mt-4 flex justify-end">
 		<a
-			href="/{page.params.year}/projets/{next_id}"
+			href="/{page.params.year}/projets/{next_slug}"
 			class="-mx-2 -my-1 flex w-fit items-center gap-0.5 px-2 py-1 text-right uppercase md:hidden"
 		>
 			<span>Projet suivant</span>
@@ -255,37 +201,16 @@
 			<div class="col-span-4 col-start-2 grid grid-cols-2 gap-4 md:grid-cols-5">
 				{#each related_projects as related_project}
 					<ProjectCard project={related_project} students={related_project.expand.students} />
-					<!-- <ProjectRow project={related_project} students={related_project.expand.students} /> -->
 				{/each}
 			</div>
 		</div>
 	</div>
 {/if}
 
-<!-- <div class="mt-32 flex items-center justify-between gap-gap leading-tight text-balance">
-	<a
-		href="/{page.params.year}/projets"
-		onclick={on_back}
-		class="-mx-2 -my-1 inline-flex w-fit gap-1 px-2 py-1"
-	>
-		<div class="icon-[ri--arrow-left-long-line] translate-y-0.5"></div>
-		<span>Retour à la liste de projets</span>
-	</a>
-	{#if next_id}
-		<a
-			href="/{page.params.year}/projets/{next_id}"
-			class="-mx-2 -my-1 inline-flex w-fit items-center gap-1 px-2 py-1 text-right"
-		>
-			<span>Projet suivant</span>
-			<div class="icon-[ri--arrow-right-long-line] translate-y-0.5"></div>
-		</a>
-	{/if}
-</div> -->
-
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key === 'ArrowRight' && next_id) {
-			goto(`/${page.params.year}/projets/${next_id}`);
+		if (e.key === 'ArrowRight' && next_slug) {
+			goto(`/${page.params.year}/projets/${next_slug}`);
 		}
 	}}
 />

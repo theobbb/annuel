@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Members from './members.svelte';
 	import Programs from './programs.svelte';
 	import Sponsors from './sponsors.svelte';
 
@@ -10,6 +9,8 @@
 	import Text from './text.svelte';
 	import Posters from './posters.svelte';
 	import Student from '$lib/ui/components/student.svelte';
+	import { resolve } from '$app/paths';
+	import YearSelect from '$lib/ui/components/year-select.svelte';
 
 	const { data } = $props();
 	const { year } = $derived(data);
@@ -18,11 +19,14 @@
 <div
 	class="-mx-page-x flex justify-center gap-8 bg-black/10 px-page-x py-3 text-sm leading-[1.2] sm:grid-cols-2"
 >
-	<div class=""><span class="uppercase">Vernissage</span> → 06 mai 2026</div>
 	<div>
 		<span class="uppercase">Exposition (entrée libre)</span> → 07 au 20 mai 2026, de 12h à 18h
 	</div>
-	<!-- <div>Acheter ses billets</div> -->
+	<div class="flex items-center gap-4">
+		<div class=""><span class="uppercase">Vernissage</span> → 06 mai 2026</div>
+
+		<div class="-my-0.5 bg-black/80 px-1 py-0.5 text-white uppercase">Billeterie</div>
+	</div>
 </div>
 <Header class={['lg:-mt-48!-']}>
 	<a
@@ -32,10 +36,15 @@
 		Archives (+)
 	</a>
 </Header>
-<div class="mx-auto mb-4 w-fit text-center leading-[110%]">
-	une exposition des finissant.es
-	<br />
-	de l’École de design de l’UQAM
+<div class="mb-4 items-end max-md:flex max-md:justify-between">
+	<div class=" w-fit leading-[110%] text-muted md:mx-auto md:text-center">
+		? une exposition des finissant.es
+		<br />
+		de l’École de design de l’UQAM
+	</div>
+	<div class="md:hidden">
+		<YearSelect />
+	</div>
 </div>
 <!-- <Sprite /> -->
 <!-- <div class="mt-16 grid gap-gap leading-[1.2] sm:grid-cols-2">
@@ -54,9 +63,15 @@
 			<!-- <div class="-mt-1.5 text-2xl uppercase">Projets</div> -->
 
 			{#each data.projects as project}
-				<div class="truncate">
+				<a
+					class="block truncate"
+					href={resolve('/[year]/projets/[project]', {
+						year: page.params.year,
+						project: project.slug || project.id
+					})}
+				>
 					{project.name}
-				</div>
+				</a>
 			{/each}
 		</div>
 	</div>
@@ -74,8 +89,7 @@
 		</div>
 	</div>
 </div>
-<div class="mt-12"><Members /></div>
-<div class=" mx-auto mt-12 mb-24 max-w-250 md:mb-24"><Sponsors /></div>
+<div class="mt-12 mb-24 md:mb-24"><Sponsors /></div>
 
 <div class="grid-10 lg:mt-24- hidden!">
 	<!-- <div class="col-span-2 mt-100 mr-12 max-w-50 text-sm leading-[110%]">
@@ -108,7 +122,6 @@
 		</div> -->
 		<!-- <div class="mt-4 py-4"><Text /></div> -->
 
-		<div class="mx-auto mt-24"><Members /></div>
 		<div class="sticky top-12 mt-24 mb-36 md:mb-48"><Sponsors /></div>
 	</div>
 	<!-- <div class="col-span-2 mt-100 ml-4 text-sm leading-[110%]">
@@ -126,7 +139,6 @@
 	<Programs />
 </div>
 <div class="mb-36 md:mb-48"><Sponsors /></div>
-<div><Members /></div>
 <Posters />
 <Text /> -->
 

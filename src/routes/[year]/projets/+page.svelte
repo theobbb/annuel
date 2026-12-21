@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ActiveFilter from '$lib/ui/components/collection/active-filter.svelte';
 	import { page } from '$app/state';
 	import ProjectCard from '$lib/ui/components/project/project-card.svelte';
 	import ProjectRow from '$lib/ui/components/project/project-row.svelte';
@@ -44,7 +45,10 @@
 	const shuffled_projects = $derived(shuffle_array(filtered_projects, seed.value));
 
 	$effect(() => {
-		seed.set_projects(shuffled_projects.map((p) => p.id));
+		seed.set_projects(
+			shuffled_projects.map((p) => p.slug || p.id),
+			page.params.year || ''
+		);
 	});
 
 	const page_size = $derived(view === 'liste' ? 24 : 50);
@@ -60,6 +64,14 @@
 </script>
 
 <CollectionLayout items={data.projects} {view}>
+	{#snippet filters()}
+		{#if url_program}
+			<ActiveFilter
+				label={page.data.program_map.get(url_program)?.name ?? 'Programme'}
+				query_param="programme"
+			/>
+		{/if}
+	{/snippet}
 	<div
 		class={[
 			'',
@@ -74,7 +86,7 @@
 			{/if}
 		{/each}
 	</div>
-	<Pagination {current_page} {total_pages} />
+	<div class="mt-4"><Pagination {current_page} {total_pages} /></div>
 	{#if is_empty}
 		<CollectionEmpty />
 	{/if}

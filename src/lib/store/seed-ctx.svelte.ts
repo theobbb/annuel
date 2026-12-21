@@ -3,6 +3,7 @@ import { getContext, setContext } from 'svelte';
 class Seed {
 	value: number = $state(-1);
 	projects: string[] = $state([]);
+	project_year = $state('');
 
 	constructor(value: number) {
 		this.value = value;
@@ -10,7 +11,8 @@ class Seed {
 	shuffle() {
 		this.value = Math.random();
 	}
-	set_projects(ids: string[]) {
+	set_projects(ids: string[], year: string) {
+		this.project_year = year;
 		// Only update if order actually changed
 		if (ids.length !== this.projects.length || ids.some((id, i) => id !== this.projects[i])) {
 			this.projects = ids;

@@ -8,6 +8,14 @@ Drawer navigation uses SvelteKit shallow history with `recherche=1` and `recherc
 
 The search drawer requires rebuilding the SvelteKit app and no additional search hook deployment.
 
+## Public slugs
+
+Project and student routes use a stored `slug` scoped to the record's year. French accents and decomposed Unicode are normalized; ligatures become `oe`/`ae`, apostrophes are removed, and punctuation becomes hyphens. Duplicate names receive `-2`, `-3`, etc. Slugs are assigned automatically by PocketBase, cannot be overwritten by submitted values, and stay stable when titles/names change. A move to another year keeps the slug unless it collides there. Empty normalized names use `projet` or `finissant`.
+
+`1797422404_annuel_slugs.js` adds the fields, backfills records in ID order without changing other fields/timestamps, and creates unique `(year, slug)` indexes. No CMS interface changes are required. IDs remain the keys for relationships, files, member roles and database operations. Legacy ID routes permanently redirect (308) to the canonical slug route while preserving query parameters. Cards, search, contributor links, credits and seeded next-project navigation use slugs and the record's own year.
+
+Deploy the new migration together with `annuel-slugs.pb.js`, `annuel-slugs-v1.js`, `annuel-search-v3.js` and the updated `annuel-search.pb.js` **before deploying the frontend**. Retain the earlier search helpers and migrations. The normal startup migration process performs the backfill; no data reimport is needed.
+
 ## Loading and lightbox history
 
 Opening the lightbox adds one shallow history entry. Changing media replaces that entry while retaining `?media=…`; browser Back and the close button return to the underlying project. Direct media URLs establish the same return entry after hydration. Media changes do not fetch page data.

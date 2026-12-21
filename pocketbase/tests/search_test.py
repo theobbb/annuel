@@ -30,10 +30,19 @@ def main():
         ''')
         # Seed before the search migration to exercise its backfill as well as hooks.
         shutil.copyfile(tenant / 'tests/search-fixtures.js', root / 'pb_migrations/1797422401a_test_records.js')
+        (root / 'pb_migrations/1797422403a_test_slug_snapshot.js').write_text('''
+            migrate((app) => {
+                for (const name of ['projects', 'students']) {
+                    app.db().newQuery('CREATE TABLE _slug_test_' + name + ' AS SELECT * FROM ' + name).execute();
+                }
+            });
+        ''')
         flags = ['--dir=' + str(root / 'pb_data'),
                  '--migrationsDir=' + str(root / 'pb_migrations'),
                  '--hooksDir=' + str(root / 'pb_hooks'), '--automigrate=false']
-        subprocess.run([binary, 'migrate', 'up', *flags], check=True, capture_output=True, timeout=30)
+        migration = subprocess.run([binary, 'migrate', 'up', *flags], capture_output=True, timeout=30)
+        if migration.returncode:
+            raise RuntimeError(migration.stdout.decode() + migration.stderr.decode())
         with sqlite3.connect(root / 'pb_data/data.db') as db:
             expected = {'idx_annuel_projects_year_draft', 'idx_annuel_students_year_draft_name',
                         'idx_annuel_students_program_year_draft', 'idx_annuel_members_year_name'}
@@ -45,6 +54,15 @@ def main():
                                   ' WHERE year = ? AND draft = false', ['2026']).fetchall()
                 assert any(index in row[3] for row in plan), plan
             print('PASS loading indexes exist and serve published year queries')
+            for name in ['projects', 'students']:
+                columns = [row[1] for row in db.execute('PRAGMA table_info(_slug_test_' + name + ')')]
+                columns = ','.join('"' + column + '"' for column in columns)
+                before = db.execute('SELECT ' + columns + ' FROM _slug_test_' + name + ' ORDER BY id').fetchall()
+                after = db.execute('SELECT ' + columns + ' FROM ' + name + ' ORDER BY id').fetchall()
+                assert before == after, 'Slug backfill modified existing content in ' + name
+                plan = db.execute('EXPLAIN QUERY PLAN SELECT id FROM ' + name + ' WHERE year = ? AND slug = ?', ['2026', 'ecole']).fetchall()
+                assert any('idx_annuel_' + name + '_year_slug' in row[3] for row in plan), plan
+            print('PASS slug backfill preserves all existing fields and installs unique lookup indexes')
         with socket.socket() as listener:
             listener.bind(('127.0.0.1', 0))
             port = listener.getsockname()[1]
@@ -64,7 +82,8 @@ def main():
                 else:
                     raise RuntimeError('Test PocketBase did not become ready')
                 os.environ['ANNUEL_SEARCH_TEST_URL'] = origin
-                runpy.run_path(str(tenant / 'tests/search_assertions.py'), run_name='__main__')
+                search_state = runpy.run_path(str(tenant / 'tests/search_assertions.py'), run_name='__main__')
+                runpy.run_path(str(tenant / 'tests/slug_assertions.py'), init_globals=search_state, run_name='__main__')
             finally:
                 server.terminate()
                 try:

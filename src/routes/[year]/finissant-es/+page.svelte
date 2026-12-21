@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { use_seed } from '$lib/store/seed-ctx.svelte';
+	import ActiveFilter from '$lib/ui/components/collection/active-filter.svelte';
+	import { shuffle_array } from '$lib/utils/shuffle';
 	import { page } from '$app/state';
 	import StudentsGrid from './students-grid.svelte';
 	import StudentsList from './students-list.svelte';
@@ -9,11 +12,14 @@
 	const { data } = $props();
 
 	const { students } = $derived(data);
+	const seed = use_seed();
 
 	const url_program = $derived(page.url.searchParams.get('programme') || '');
 	const url_search_view = $derived(page.url.searchParams.get('vue') || '');
 
 	const view: 'grille' | 'liste' = $derived(url_search_view == 'liste' ? 'liste' : 'grille');
+
+	const team_only = $derived(page.url.searchParams.get('filtre') === 'equipe');
 
 	const url_search = $derived(page.url.searchParams.get('search') ?? '');
 
@@ -22,6 +28,7 @@
 		const query = string_normalize(url_search);
 
 		return students.filter((s) => {
+			if (team_only && !page.data.member_roles_by_student?.get(s.id)?.length) return false;
 			if (program && s.program != program) return false;
 
 			if (query) {
@@ -32,15 +39,27 @@
 			return true;
 		});
 	});
+	const shuffled_students = $derived(shuffle_array(filtered_students, seed.value));
 </script>
 
 <CollectionLayout items={data.students} {view}>
+	{#snippet filters()}
+		{#if team_only}
+			<ActiveFilter label="Équipe {page.params.year}" query_param="filtre" />
+		{/if}
+		{#if url_program}
+			<ActiveFilter
+				label={page.data.program_map.get(url_program)?.name ?? 'Programme'}
+				query_param="programme"
+			/>
+		{/if}
+	{/snippet}
 	<div class="mt-16- mb-48">
 		{#if filtered_students.length == 0}
 			<CollectionEmpty />
 		{/if}
 		{#if view == 'grille'}
-			<StudentsGrid students={filtered_students} />
+			<StudentsGrid students={shuffled_students} />
 		{:else}
 			<StudentsList students={filtered_students} />
 		{/if}

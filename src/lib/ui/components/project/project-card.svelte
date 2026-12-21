@@ -7,13 +7,13 @@
 
 	const { project, students }: { project: ProjectsRecord; students: StudentsRecord[] } = $props();
 
-	const year = $derived(page.params.year);
+	const year = $derived(project.year || page.params.year);
 </script>
 
 <div class={['group/card relative h-full pb-6']}>
 	<a
 		class="peer absolute -inset-2 border not-group-hover/card:opacity-0"
-		href="/{year}/projets/{project.id}"
+		href="/{year}/projets/{project.slug || project.id}"
 		aria-label="link to {project.name}"
 	></a>
 	<div class="flex flex-col">

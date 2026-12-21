@@ -154,3 +154,13 @@ point at the PocketBase API.
 ## Loading indexes
 
 `1797422403_annuel_loading_indexes.js` adds composite indexes for published year catalogs/counts, student programme totals and team ordering. It changes no records or access rules and requires no new hooks. Deploy it with the tenant migrations; the existing startup process applies it. The SvelteKit loading optimizations work with the existing API before the migration, but indexed queries become available after it runs.
+
+## Stable public slugs
+
+Deploy `1797422404_annuel_slugs.js` with the new slug hooks and search v3 route before the frontend. It backfills project/student slugs and adds unique `(year, slug)` indexes while retaining original IDs, files, other fields and timestamps. Keep `annuel-slugs-v1.js` versioned: the migration requires it.
+
+`annuel-slugs.pb.js` generates French-friendly ASCII slugs automatically on create and preserves the stored slug on updates. Submitted slug values are ignored. Collision allocation and persistence share a write transaction, with the unique index as the final constraint. Numeric suffixes handle duplicate names; legacy IDs are reserved so old ID URLs cannot resolve to another record. No CMS form changes are needed. The shared record publication/access rules remain unchanged.
+
+The SvelteKit frontend resolves routes by year and slug, and redirects legacy ID URLs with status 308 while preserving query parameters. Search v3 adds slug fields to project, student and contributor results; v1 and v2 remain for compatibility and older migrations.
+
+The disposable `search_test.py` suite also checks backfill integrity, duplicate slugs in existing data, immutable edits, cross-year uniqueness, ID reservations, concurrent submissions and search slug payloads.

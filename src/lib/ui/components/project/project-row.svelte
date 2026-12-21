@@ -74,7 +74,7 @@
 	</div>
 	<a
 		class="peer absolute -inset-2 z-5 group-hover:ring"
-		href="/{page.params.year}/projets/{project.id}"
+		href="/{project.year || page.params.year}/projets/{project.slug || project.id}"
 		aria-label="link to {project.name}"
 	></a>
 </div>

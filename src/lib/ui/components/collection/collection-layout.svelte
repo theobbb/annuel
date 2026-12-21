@@ -10,9 +10,14 @@
 
 	const {
 		view,
-		children
-	}: { items: (StudentsRecord | ProjectsRecord)[]; view: 'grille' | 'liste'; children: Snippet } =
-		$props();
+		children,
+		filters
+	}: {
+		items: (StudentsRecord | ProjectsRecord)[];
+		view: 'grille' | 'liste';
+		children: Snippet;
+		filters?: Snippet;
+	} = $props();
 
 	let scroll_top = $state(true);
 	const current_program = $derived(page.url.searchParams.get('programme') || '');
@@ -48,7 +53,10 @@
 	<div class="flex- items-end justify-between gap-24 space-y-2 text-sm leading-[90%]">
 		<div>
 			<!-- <div class="mb-1 text-eyebrow">Présentation</div> -->
-			<div class="flex gap-4 space-y-1 uppercase">
+			<div class="flex flex-wrap gap-4 space-y-1 uppercase">
+				{#if filters}
+					{@render filters()}
+				{/if}
 				{#each ['grille', 'liste'] as presentation}
 					<div>
 						<a

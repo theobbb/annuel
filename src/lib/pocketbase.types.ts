@@ -175,6 +175,7 @@ export type ProgramsRecord = {
 }
 
 export type ProjectsRecord<Tmeta_files = unknown> = {
+	slug?: string
 	background?: string
 	class?: string
 	created: IsoAutoDateString
@@ -218,6 +219,7 @@ export type SponsorsRecord = {
 }
 
 export type StudentsRecord<Tsocials = unknown, Tsort_projects = unknown> = {
+	slug?: string
 	created: IsoAutoDateString
 	description?: string
 	draft?: boolean
