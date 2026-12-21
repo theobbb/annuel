@@ -12,9 +12,9 @@
 
 <div class={['group/card relative h-full pb-6']}>
 	<a
-		class="peer absolute -inset-2 border not-group-hover/card:opacity-0"
+		class="peer absolute -inset-2 border not-group-hover/card:opacity-0 focus-visible:opacity-100"
 		href="/{year}/projets/{project.slug || project.id}"
-		aria-label="link to {project.name}"
+		aria-label="Voir le projet {project.name}"
 	></a>
 	<div class="flex flex-col">
 		<div class=" pointer-events-none relative">

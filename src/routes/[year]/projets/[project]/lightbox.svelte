@@ -139,6 +139,44 @@
 		};
 	}
 
+	function focus_dialog(node: HTMLDivElement) {
+		const previous = document.activeElement as HTMLElement | null;
+		const focusable = () =>
+			Array.from(
+				node.querySelectorAll<HTMLElement>('button, a[href], video[controls], [tabindex="0"]')
+			).filter((element) => !element.closest('[inert]') && element.getClientRects().length > 0);
+		const focus_first = () => (focusable()[0] ?? node).focus({ preventScroll: true });
+		const contain = (event: FocusEvent) => {
+			if (!node.contains(event.target as Node)) focus_first();
+		};
+		const tab = (event: KeyboardEvent) => {
+			if (event.key !== 'Tab') return;
+			const elements = focusable();
+			const first = elements[0] ?? node;
+			const last = elements.at(-1) ?? node;
+			if (event.shiftKey && (document.activeElement === first || document.activeElement === node)) {
+				event.preventDefault();
+				last.focus();
+			} else if (
+				!event.shiftKey &&
+				(document.activeElement === last || !node.contains(document.activeElement))
+			) {
+				event.preventDefault();
+				first.focus();
+			}
+		};
+		focus_first();
+		document.addEventListener('focusin', contain);
+		node.addEventListener('keydown', tab);
+		return {
+			destroy() {
+				document.removeEventListener('focusin', contain);
+				node.removeEventListener('keydown', tab);
+				if (previous?.isConnected) previous.focus({ preventScroll: true });
+			}
+		};
+	}
+
 	function on_keydown(e: KeyboardEvent) {
 		if (index === null) return;
 		if (e.key === 'Escape') {
@@ -173,6 +211,7 @@
 {#if current_item !== null}
 	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 	<div
+		use:focus_dialog
 		class="lightbox fixed inset-0 z-500 h-dvh"
 		onpointerdown={(event) => (pointer_type = event.pointerType)}
 		onclick={on_lightbox_click}

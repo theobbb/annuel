@@ -74,3 +74,18 @@ npm run build
 You can preview the production build with `npm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+
+## SEO and replacement deployment
+
+The canonical origin is `https://annuel-design.uqam.ca` (`src/lib/seo.ts`). Metadata, canonical links and JSON-LD are rendered on the server for every page, with project images and student portraits where available. Drawer/media/tracking parameters are excluded from canonical URLs. Paginated project pages retain their page number (and list view where its page size differs); programme/team/local-search variants use `noindex, follow`. Seeded ordering is unchanged. Every published record is also linked from its year homepage and included in `/sitemap.xml`, independently of collection pagination.
+
+The sitemap reads only public IDs, slugs and years, excludes drafts and unpublished years, and is cached in server memory for five minutes. No filesystem cache, CMS changes or extra PocketBase hooks are required. `/robots.txt` advertises the sitemap and permits crawling, including images and normal search/AI crawlers. API search responses are marked `noindex`.
+
+Before replacing the existing site:
+
+- Deploy the slug migration/hooks first, as documented above. Preserve existing record IDs, uploaded filenames and year IDs when copying data: old project/student ID URLs must still resolve through their existing **308** redirects to text slugs. Keep these redirects for at least a year, preferably indefinitely. Unknown records and editions return genuine **404** responses.
+- Configure Coolify/reverse proxy for HTTPS at `annuel-design.uqam.ca`, with adapter-node `ORIGIN=https://annuel-design.uqam.ca`. Redirect alternate public hosts and HTTP to this origin at the proxy. Protect preview deployments from indexing through access controls or an `X-Robots-Tag: noindex` response header.
+- Compare an export of old indexed URLs (Search Console, analytics or the old sitemap) with the new routes. Add specific redirects for any additional retired routes with equivalent destinations; avoid redirecting every missing page to the homepage. Keep old public media URLs working or redirect them to their corresponding copied files.
+- Submit `https://annuel-design.uqam.ca/sitemap.xml` in Google Search Console and Bing Webmaster Tools after launch. Check representative old ID URLs, canonical tags, rendered pages and 404 reports. The domain is unchanged, so a Search Console Change of Address request is unnecessary.
+
+No special AI-only markup or `llms.txt` is needed: discoverable links, server-rendered text, meaningful images and accurate structured data provide the foundation. This implementation follows [Google's AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) and [URL migration guidance](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes). Indexing and ranking still depend on crawling and the published content.

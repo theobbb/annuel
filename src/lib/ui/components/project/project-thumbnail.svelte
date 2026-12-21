@@ -20,6 +20,9 @@
 <div class="aspect-4/5 w-full inset-ring">
 	{#if filename}
 		<Image
+			width="400"
+			height="500"
+			alt={project.name ?? ''}
 			record_id={project.id}
 			{filename}
 			collection="projects"

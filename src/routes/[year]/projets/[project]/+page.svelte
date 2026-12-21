@@ -215,14 +215,6 @@
 	}}
 />
 
-<svelte:head>
-	<title
-		>{project.name}
-		— Annuel {page.params.year}
-	</title>
-	<meta name="description" content={project.description} />
-</svelte:head>
-
 <style>
 	.meta .text-muted {
 		margin-bottom: 0.05rem;

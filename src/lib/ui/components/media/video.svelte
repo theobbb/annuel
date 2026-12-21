@@ -85,11 +85,12 @@
 	playsinline
 	preload="metadata"
 	controls
+	poster={`https://image.mux.com/${playback_id}/thumbnail.jpg?width=1200`}
 	onloadedmetadata={() => (is_ready = true)}
 	{...props}
 	class={[
 		'w-full bg-placeholder object-contain transition-opacity duration-500 ease-out',
-		is_ready ? 'opacity-100' : 'opacity-0',
+		'opacity-100',
 		props.class
 	]}
 >

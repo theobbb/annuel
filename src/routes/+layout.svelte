@@ -4,6 +4,8 @@
 	import '$lib/style/markdown.css';
 
 	import Footer from './footer.svelte';
+	import Seo from '$lib/ui/components/seo.svelte';
+	import { page_seo, type PageContent } from '$lib/seo';
 
 	import { init_seed } from '$lib/store/seed-ctx.svelte';
 	import { page } from '$app/state';
@@ -18,13 +20,22 @@
 	$effect(() => search.sync(page.state, page.url));
 </script>
 
+<Seo />
+<a
+	href="#main-content"
+	class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:bg-background focus:p-3 focus:underline"
+	>Aller au contenu</a
+>
 <div data-page-background>
 	<div class="mx-page-x text-sm leading-normal antialiased md:text-base">
 		<div class="mx-auto grid min-h-svh w-full max-w-480 grid-rows-[1fr_auto]">
-			<div class="">
+			<main id="main-content" tabindex="-1">
 				<YearArchive />
+				{#if page.status < 400 && !page.data.project && !page.data.student}
+					<h1 class="sr-only">{page_seo(page.url, page.data as PageContent, '').title}</h1>
+				{/if}
 				{@render children()}
-			</div>
+			</main>
 			<Footer />
 		</div>
 	</div>

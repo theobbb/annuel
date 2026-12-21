@@ -60,9 +60,12 @@
 		role="button"
 		tabindex={0}
 		onkeydown={(e) => {
-			if (e.key === 'Enter' || e.key === ' ') onclick(index);
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				onclick(index);
+			}
 		}}
-		aria-label="Agrandir le fichier {index + 1}"
+		aria-label="Agrandir le fichier {index}"
 		style={meta.aspect_ratio ? `aspect-ratio: ${meta.aspect_ratio}` : ''}
 	>
 		<Media {project} {file} {meta} />

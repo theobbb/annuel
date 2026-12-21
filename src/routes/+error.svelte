@@ -4,10 +4,10 @@
 </script>
 
 <Header />
-<h2 class="mt-24 text-center">
+<h1 class="mt-24 text-center">
 	{#if page.status == 404}
 		Page introuvable
 	{:else}
 		Une erreur est survenue
 	{/if}
-</h2>
+</h1>

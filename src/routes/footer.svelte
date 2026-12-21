@@ -17,9 +17,7 @@
 	] as const;
 
 	const links2 = [
-		{ name: 'Cookies ', href: '/[year]/cookies' },
-		{ name: 'Accessibilité', href: '/[year]/accessibilite' },
-		{ name: 'Crédits', href: '/[year]/credits' }
+		{ name: 'Crédits', href: '/credits' }
 	] as const;
 </script>
 
@@ -30,7 +28,7 @@
 		<div class="flex max-md:flex-col md:hidden md:gap-6">
 			{#each links as { name, href }}
 				<div>
-					<a class="block max-md:py-1" href={resolve(href, { year })}>{name}</a>
+					<a class="block max-md:py-1" href={href === '/archives' ? resolve('/archives') : resolve(href, { year })}>{name}</a>
 				</div>
 			{/each}
 		</div>
@@ -44,7 +42,7 @@
 		<div class="flex text-muted max-md:flex-col md:gap-6">
 			{#each links2 as { name, href }}
 				<div>
-					<a class="block max-md:py-1" href={resolve(href, { year })}>{name}</a>
+					<a class="block max-md:py-1" href={resolve(href)}>{name}</a>
 				</div>
 			{/each}
 		</div>

@@ -1,6 +1,6 @@
 import { member_roles_by_student } from '$lib/utils/member-roles';
 import { public_data } from '$lib/server/catalog';
-import { redirect } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { pocketbase } from '$lib/pocketbase';
 import type {
 	ProjectsRecord,
@@ -9,12 +9,11 @@ import type {
 	MemberRolesRecord
 } from '$lib/pocketbase.types';
 import type { ProgramStatsRecord } from '$lib/pocketbase.types';
-import { dev } from '$app/environment';
 
 export async function load({ parent, params }) {
 	const { years } = await parent();
 	const year = years.find((y) => y.id == params.year);
-	if (!dev) if (!year) redirect(307, `/${years[0]?.id}`);
+	if (!year) error(404, 'Édition introuvable');
 
 	const [list_projects, list_students, program_stats_arr, memberships] = await public_data(
 		'year-summary:' + params.year,

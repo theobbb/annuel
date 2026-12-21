@@ -245,7 +245,7 @@
 						<img
 							class="h-[60cqh] w-auto border bg-white"
 							src="{PUBLIC_POCKETBASE_URL}/api/files/years/{year.id}/{year.posters_0[i]}"
-							alt="poster {year.id} {i}"
+							alt="Affiche {i + 1} de l’Annuel de design {year.id}"
 							style=""
 						/>
 						<!-- <Image
@@ -253,7 +253,7 @@
 							record_id={year.id}
 							filename={year.poster}
 							class="h-[60cqh] w-auto object-contain!"
-							alt="poster-{year.id}"
+							alt="Affiche de l’Annuel de design {year.id}"
 							sizes="400x0"
 							nofade
 						/> -->

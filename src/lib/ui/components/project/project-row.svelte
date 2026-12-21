@@ -59,6 +59,9 @@
 			<div class="nth-[n+4]:max-sm:hidden">
 				<div class="aspect-4/5 bg-white ring inset-ring ring-black/10">
 					<Image
+						width="400"
+						height="500"
+						alt={project.name ?? ''}
 						class="h-full w-full object-contain"
 						record_id={project.id}
 						filename={file}
@@ -75,6 +78,6 @@
 	<a
 		class="peer absolute -inset-2 z-5 group-hover:ring"
 		href="/{project.year || page.params.year}/projets/{project.slug || project.id}"
-		aria-label="link to {project.name}"
+		aria-label="Voir le projet {project.name}"
 	></a>
 </div>

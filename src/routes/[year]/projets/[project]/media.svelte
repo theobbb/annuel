@@ -35,11 +35,14 @@
 </script>
 
 {#if meta.mux_playback_id}
-	<Video playback_id={meta.mux_playback_id} />
+	<Video playback_id={meta.mux_playback_id} aria-label={meta.caption || project.name} />
 {:else if media_type == 'gif'}
-	<Gif collection="projects" filename={file} record_id={project.id} class="w-full" />
+	<Gif alt={meta.caption || project.name || ''} collection="projects" filename={file} record_id={project.id} class="w-full" />
 {:else if media_type == 'image'}
 	<Image
+		alt={meta.caption || project.name || ''}
+		loading={lightbox || project.files?.[0] === file ? 'eager' : 'lazy'}
+		fetchpriority={!lightbox && project.files?.[0] === file ? 'high' : 'auto'}
 		collection="projects"
 		filename={file}
 		record_id={project.id}

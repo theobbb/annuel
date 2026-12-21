@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { PUBLIC_POCKETBASE_URL } from '$env/static/public';
 	import type { HTMLImgAttributes } from 'svelte/elements';
 
@@ -25,13 +26,14 @@
 
 <img
 	{src}
-	loading="lazy"
-	alt={props.alt || 'Media content'}
+	loading={props.loading ?? 'lazy'}
+	decoding="async"
+	alt={props.alt ?? ''}
 	class={[
 		cx,
 		'w-full object-cover transition duration-400',
-		nofade || loaded ? 'opacity-100' : 'opacity-0',
-		!loaded && reveal && 'translate-y-2 scale-105'
+		'opacity-100',
+		browser && !loaded && reveal && 'translate-y-2 scale-105'
 	]}
 	onload={() => (loaded = true)}
 	{...props}

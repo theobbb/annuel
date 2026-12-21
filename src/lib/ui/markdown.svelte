@@ -2,27 +2,37 @@
 	import { marked } from 'marked';
 
 	const { text }: { text: string } = $props();
-
-	// 1. Create a custom renderer
 	const renderer = new marked.Renderer();
+	const escape = (value: string) =>
+		value.replace(
+			/[&<>"']/g,
+			(char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!
+		);
 
-	// 2. Override everything except what you want
-	// By returning just 'text', we skip the HTML tags for these elements
-	renderer.heading = (text) => text + ' ';
-	renderer.blockquote = (text) => text;
-	renderer.strong = (text) => text;
-	renderer.em = (text) => text;
-	renderer.codespan = (text) => text;
-	renderer.code = (text) => text;
-	renderer.image = () => ''; // Completely block images
-
-	// 3. Keep links and lists (don't override them, or customize them)
-	// Example: forcing links to open in a new tab
-	renderer.link = ({ href, text }) => {
-		return `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+	// Preserve the intentionally unstyled prose, using Marked's token API.
+	renderer.heading = function ({ tokens }) {
+		return this.parser.parseInline(tokens) + ' ';
 	};
-
-	const html = $derived(marked.parse(text, { renderer }));
+	renderer.blockquote = function ({ tokens }) {
+		return this.parser.parse(tokens);
+	};
+	renderer.strong = function ({ tokens }) {
+		return this.parser.parseInline(tokens);
+	};
+	renderer.em = function ({ tokens }) {
+		return this.parser.parseInline(tokens);
+	};
+	renderer.codespan = ({ text }) => escape(text);
+	renderer.code = ({ text }) => escape(text);
+	renderer.image = () => '';
+	renderer.link = function ({ href, tokens }) {
+		const label = this.parser.parseInline(tokens);
+		if (!/^(https?:|mailto:|tel:|\/|#)/i.test(href)) return label;
+		return `<a href="${escape(href)}" target="_blank" rel="noopener">${label}</a>`;
+	};
+	// Descriptions contain Markdown, not executable HTML.
+	renderer.html = () => '';
+	const html = $derived(marked.parse(text, { renderer, async: false }));
 </script>
 
 <div class="prose">

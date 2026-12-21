@@ -141,12 +141,3 @@
 <div class="mb-36 md:mb-48"><Sponsors /></div>
 <Posters />
 <Text /> -->
-
-<svelte:head>
-	<title>Annuel de design {page.params.year}</title>
-	<meta
-		name="description"
-		content="Annuel de design {page.params
-			.year} — Les projets des finissant.es de l’école de design de l’UQAM"
-	/>
-</svelte:head>

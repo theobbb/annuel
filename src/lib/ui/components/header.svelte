@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { use_search } from '$lib/store/search-context.svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { onMount, type Snippet } from 'svelte';
 	import { use_intersection_observer } from '$lib/utils/intersection-observer';
 	import type { ClassValue } from 'svelte/elements';
@@ -14,6 +15,7 @@
 	}: { scroll_top?: boolean; title?: string; class?: ClassValue } = $props();
 
 	let menu_open = $state(false);
+	afterNavigate(() => (menu_open = false));
 
 	//let scroll_top = $state(true);
 	let sentinel: HTMLDivElement;
@@ -49,6 +51,12 @@
 	] as const;
 </script>
 
+<svelte:window
+	onkeydown={(event) => {
+		if (event.key === 'Escape') menu_open = false;
+	}}
+/>
+
 <div bind:this={sentinel}></div>
 
 <header
@@ -62,12 +70,18 @@
 		{#each links as { name, href }}
 			{@const active =
 				href == '/[year]' ? page.route.id == '/[year]' : page.route.id?.startsWith(href)}
-			<a href={resolve(href, { year: current_year })} class={[active ? 'underline' : '']}>
+			<a
+				href={resolve(href, { year: current_year })}
+				aria-current={active ? 'page' : undefined}
+				class={[active ? 'underline' : '']}
+			>
 				{name}
 			</a>
 		{/each}
 	</div>
 	<div
+		id="mobile-navigation"
+		inert={!menu_open}
 		class={[
 			'py-12- absolute top-12 right-0 left-0 z-100 border-b bg-background px-page-x py-6 shadow-lg transition',
 			menu_open ? '' : 'pointer-events-none -translate-y-4 opacity-0'
@@ -80,6 +94,7 @@
 				{@const active = i == 0 ? page.route.id == '/[year]' : page.route.id?.startsWith(href)}
 				<a
 					href={resolve(href, { year: current_year })}
+					aria-current={active ? 'page' : undefined}
 					class={['block w-full  border-b border-black/30 py-2', active ? 'underline' : '']}
 				>
 					{name}
@@ -94,6 +109,9 @@
 	</div>
 	<div class="z-100 lg:hidden">
 		<button
+			aria-label={menu_open ? 'Fermer le menu' : 'Ouvrir le menu'}
+			aria-expanded={menu_open}
+			aria-controls="mobile-navigation"
 			onclick={() => (menu_open = !menu_open)}
 			class="-m-1.5 flex cursor-pointer items-center justify-center p-1.5 text-3xl"
 		>
@@ -103,13 +121,16 @@
 	<div
 		class="mt-1- relative z-80 -mt-0.5 flex items-center text-center text-xl leading-[100%] whitespace-normal lg:text-2xl"
 	>
-		{#if title && !menu_open}
+		{#if title}
 			<h1>{title}</h1>
 		{:else}
 			<a class="uppercase" href="/{current_year}">Annuel de design</a>
 		{/if}
 		<button
 			class="absolute -inset-x-3 -inset-y-1.5 cursor-pointer md:hidden"
+			aria-label={menu_open ? 'Fermer le menu' : 'Ouvrir le menu'}
+			aria-expanded={menu_open}
+			aria-controls="mobile-navigation"
 			onclick={() => (menu_open = !menu_open)}
 		></button>
 	</div>
@@ -132,6 +153,10 @@
 	</div>
 	<div class="z-100 flex justify-end lg:hidden">
 		<button
+			aria-label="Rechercher"
+			aria-haspopup="dialog"
+			aria-controls="global-search-drawer"
+			aria-expanded={!!search.drawer}
 			onclick={(event) => search.open(event.currentTarget)}
 			class="icon-[clarity--search-line] text-3xl"
 		></button>

@@ -43,6 +43,10 @@
 			record_id={student?.headshot ? student.id : year?.id}
 			filename={student?.headshot ? student.headshot : year?.wall}
 			sizes={page.params.student ? '800x0' : '400x0'}
+			alt={student?.headshot ? `Portrait de ${student.first_name} ${student.last_name}` : ''}
+			loading={page.params.student ? 'eager' : 'lazy'}
+			width="400"
+			height="600"
 			reveal
 			class="h-full object-cover"
 		/>

@@ -76,11 +76,3 @@
 		</div>
 	</div>
 </div>
-
-<svelte:head>
-	<title
-		>{student.first_name}
-		{student.last_name} — Annuel {page.params.year}
-	</title>
-	<meta name="description" content={student.description} />
-</svelte:head>

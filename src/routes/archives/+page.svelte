@@ -57,7 +57,7 @@
 					record_id={year.id}
 					filename={year.poster}
 					class="h-full w-full object-contain"
-					alt="poster-{year.id}"
+					alt="Affiche de l’Annuel de design {year.id}"
 					sizes="400x0,800x0,1200x0"
 				/>
 			{:else}
@@ -69,11 +69,3 @@
 		<div class="col-span-5 -col-end-1 mt-8 lg:col-span-2 lg:-col-end-1">Plus d’années à venir!</div>
 	{/if}
 </div>
-
-<svelte:head>
-	<title>Annuel de design — Archives</title>
-	<meta
-		name="description"
-		content="Les projets des finissant.es de l’école de design de l’UQAM — Archives"
-	/>
-</svelte:head>

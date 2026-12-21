@@ -14,7 +14,7 @@
 				<img
 					class="svg max-h-[calc(100svh-5rem)] border bg-white lg:max-h-[calc(100svh-6rem)]"
 					src="{PUBLIC_POCKETBASE_URL}/api/files/years/{year.id}/{poster}"
-					alt="poster {year.id} {i}"
+					alt="Affiche {i + 1} de l’Annuel de design {year.id}"
 				/>
 			</div>
 		</div>
@@ -22,7 +22,7 @@
 			<img
 				class="svg border bg-white"
 				src="{PUBLIC_POCKETBASE_URL}/api/files/years/{year.id}/{poster}"
-				alt="poster {year.id} {i}"
+				alt="Affiche {i + 1} de l’Annuel de design {year.id}"
 			/>
 		</div>
 	{/each}
@@ -32,7 +32,7 @@
 	{#each posters as poster, i}
 		<img
 			src="{PUBLIC_POCKETBASE_URL}/api/files/years/{year.id}/{poster}"
-			alt="poster {year.id} {i}"
+			alt="Affiche {i + 1} de l’Annuel de design {year.id}"
 			class="svg col-span-2 border"
 		/>
 	{/each}
