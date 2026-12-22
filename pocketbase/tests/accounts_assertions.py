@@ -33,6 +33,16 @@ assert not records('years', filter='id="2031"')
 call('/api/annuel/register', {'token': 'bad'}, expected=400)
 call('/api/annuel/register', {'token': link, 'email': 'bad@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'different', 'first_name': 'Bad', 'last_name': 'Bad'}, expected=400)
 create('student_accounts', {'email': 'bypass@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'student-password-4928', 'year': '2031'}, expected=403)
+# The auth collection, not the registration hook, defines password constraints.
+call('/api/annuel/editions', {'year': '2030'}, token, expected=201)
+password_link = call('/api/annuel/editions/2030', token=token)['edition']['token']
+register('short@example.invalid', password_link, password='seven77', passwordConfirm='seven77', _status=400)
+register('eight@example.invalid', password_link, password='eight888', passwordConfirm='eight888')
+password_account = call(api + 'student_accounts/auth-with-password', {'identity': 'eight@example.invalid', 'password': 'eight888'})['record']
+patch('student_accounts', password_account['id'], {'password': 'seven77', 'passwordConfirm': 'seven77'}, token, 400)
+register('emptyname@example.invalid', password_link, first_name='', _status=400)
+assert not records('student_accounts', token, filter='email="emptyname@example.invalid"')
+print('PASS schema enforces an 8-character password minimum on registration and admin writes, with atomic validation rollback')
 register('alice@example.invalid', link)
 register('bob@example.invalid', link)
 alice, account_a = login('alice@example.invalid')

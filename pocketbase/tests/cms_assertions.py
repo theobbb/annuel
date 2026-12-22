@@ -1,5 +1,19 @@
 """Optional HTTP smoke tests of the built shared CMS against disposable PocketBase."""
+from html.parser import HTMLParser
 import http.cookiejar
+
+class Controls(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.inputs = []
+        self.buttons = []
+        self.feed(html)
+    def handle_starttag(self, tag, attrs):
+        if tag == 'input': self.inputs.append(dict(attrs))
+        if tag == 'button': self.buttons.append(dict(attrs))
+    def named(self, name):
+        return [field for field in self.inputs if field.get('name') == name]
+
 import subprocess
 import socket
 import time
@@ -52,13 +66,27 @@ with logpath.open('w') as log:
         assert '/public/login' in final
         page('/public/2026/finissant-es', expected=410)
         page('/public/register?token=' + invite)
-        html, final = page('/public/register?token=' + invite, {'token': invite, 'email': 'browser@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'student-password-4928', 'first_name': 'Browser', 'last_name': 'Student'})
+        html, _ = page('/public/register?token=' + invite, {'token': invite, 'email': 'shortbrowser@example.invalid', 'password': 'seven77', 'passwordConfirm': 'seven77', 'first_name': 'Short', 'last_name': 'Password'}, expected=400)
+        assert 'password:' in html and '12 à 72' not in html
+        html, final = page('/public/register?token=' + invite, {'token': invite, 'email': 'browser@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888', 'first_name': 'Browser', 'last_name': 'Student'})
         assert '/public/login?registered=1' in final, (final, html[-5000:], logpath.read_text()[-3500:])
-        html, final = page('/public/login', {'email': 'browser@example.invalid', 'password': 'student-password-4928'})
+        html, final = page('/public/login', {'email': 'browser@example.invalid', 'password': 'eight888'})
         assert 'Mes projets' in html and final.endswith('/public/student'), final
         assert any(c.name == 'pb_student' for c in jar)
         html, _ = page('/public/student/profile')
         assert 'Browser' in html
+        controls = Controls(html)
+        assert controls.named('first_name')[0]['value'] == 'Browser'
+        assert controls.named('headshot')[0]['type'] == 'file'
+        assert controls.named('program')[0]['type'] == 'hidden'
+        assert len(controls.named('social_name')) == 3
+        assert any(button.get('type') == 'submit' for button in controls.buttons)
+        html, _ = page('/public/student/projects/new')
+        controls = Controls(html)
+        assert controls.named('students')[0]['type'] == 'checkbox'
+        assert 'checked' in controls.named('students')[0]
+        assert controls.named('new_files')[0]['type'] == 'file'
+        assert 'multiple' in controls.named('new_files')[0]
         html, _ = page('/public/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'description': 'Saved through CMS', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
         assert 'Fiche enregistrée' in html
         html, final = page('/public/student/projects/new?/save', {'name': 'Browser project', 'description': 'Direct record'})
@@ -82,7 +110,7 @@ with logpath.open('w') as log:
                 html = response.read().decode()
                 assert 'enregistré' in html, html[-3000:]
         upload(project_path + '?/save', [('name', 'Browser project')], [('new_files', 'one.png'), ('new_files', 'two.png')])
-        browser_token = call('/api/collections/student_accounts/auth-with-password', {'identity': 'browser@example.invalid', 'password': 'student-password-4928'})['token']
+        browser_token = call('/api/collections/student_accounts/auth-with-password', {'identity': 'browser@example.invalid', 'password': 'eight888'})['token']
         project_id = project_path.split('/')[-1]
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
         assert len(saved['files']) == 2
@@ -105,6 +133,11 @@ with logpath.open('w') as log:
         assert final.endswith('/home'), final
         html, _ = page('/2033/preparation')
         assert 'Préparer l’Annuel 2033' in html and invite in html
+        controls = Controls(html)
+        assert {field['value'] for field in controls.named('roadmap')} == {'edition', 'registration', 'profiles', 'team', 'review'}
+        assert 'checked' in controls.named('registration_open')[0]
+        assert controls.named('registration_open')[0]['type'] == 'checkbox'
+        page('/2033/years')
         page('/2033/preparation', {'roadmap': ['edition', 'review']})
         assert not call('/api/annuel/editions/2033', token=token)['edition']['registration_open']
         html, _ = page('/2033')
@@ -113,6 +146,25 @@ with logpath.open('w') as log:
         html, final = page('/public/student')
         assert final.endswith('/public/login')
         page('/2033/preparation')
+        # Editor invitation acceptance delegates password/email validation to
+        # the shared auth fields and keeps failed invitations reusable.
+        invalid_email = call('/api/cms/editors/invite', {'email': 'not-an-email'}, token, expected=400)
+        assert 'email' in invalid_email['data']
+        editor_invite = call('/api/cms/editors/invite', {'email': 'editor8@example.invalid'}, token, expected=201)['token']
+        short_error = call('/api/cms/editors/accept', {'token': editor_invite, 'password': 'seven77'}, expected=400)
+        assert 'password' in short_error['data']
+        call('/api/cms/editors/accept', {'token': editor_invite, 'password': 'editor88'}, expected=204)
+        accepted = call('/api/collections/editors/auth-with-password', {'identity': 'editor8@example.invalid', 'password': 'editor88'})
+        assert accepted['record']['verified']
+        call('/api/cms/editors/accept', {'token': editor_invite, 'password': 'editor88'}, expected=400)
+        form_invite = call('/api/cms/editors/invite', {'email': 'editorform@example.invalid'}, token, expected=201)['token']
+        html, _ = page('/auth?/accept', {'token': form_invite, 'password': 'seven77', 'confirm': 'seven77'}, expected=400)
+        assert 'password:' in html
+        html, _ = page('/auth?/accept', {'token': form_invite, 'password': 'editor88', 'confirm': 'editor88'})
+        assert 'Invitation accepted.' in html
+        html, final = page('/auth?/signin', {'email': 'editorform@example.invalid', 'password': 'editor88'})
+        assert final.endswith('/home')
+        print('PASS editor API and CMS accept 8-character passwords, reject 7, preserve failed invites, and expose PocketBase field errors')
         print('PASS CMS HTTP registration, login, profile/project CRUD, admin roadmap and independent session cookies')
     finally:
         process.terminate()

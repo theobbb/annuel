@@ -111,18 +111,11 @@ routerAdd('POST', '/api/annuel/register', (e) => {
 		last_name: ''
 	});
 	e.bindBody(body);
-	if (
-		!/^[A-Za-z0-9]{64}$/.test(body.token) ||
-		body.password.length < 12 ||
-		body.password.length > 72 ||
-		body.password !== body.passwordConfirm ||
-		!body.first_name.trim() ||
-		!body.last_name.trim()
-	) {
-		throw new BadRequestError(
-			'Vérifiez les champs et utilisez un mot de passe de 12 à 72 caractères.'
-		);
+	if (!/^[A-Za-z0-9]{64}$/.test(body.token) || body.password !== body.passwordConfirm) {
+		throw new BadRequestError('Vérifiez le lien et la confirmation du mot de passe.');
 	}
+	// app.save validates password/email/profile fields against their collection
+	// definitions. Only registration-specific checks belong in this endpoint.
 	e.app.runInTransaction((app) => {
 		const setup = app.findRecordsByFilter(
 			'annuel_editions',

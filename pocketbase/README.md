@@ -194,6 +194,13 @@ collection, never in public year records or public schema responses. Only the
 verified-editor setup endpoint returns the link. Treat that link as access to
 register in its edition.
 
+`1797422406_annuel_student_password_minimum.js` sets the `student_accounts`
+password field minimum to **8 characters**. Registration relies on PocketBase
+field validation rather than duplicating length rules in hooks or forms. Deploy
+this corrective migration and the updated registration hook together; existing
+accounts are unchanged. Editor policy is maintained separately by the shared
+CMS bundle (editor password minimum migration `1794902400`).
+
 Registration atomically creates an unverified `student_accounts` email/password
 auth record and one owned `students` profile. No email verification, device
 restriction, or manual approval is required. One email identifies one account;
@@ -238,3 +245,9 @@ starts both apps on temporary localhost ports; it never uses deployed data:
 pnpm --dir /path/to/mono-codex --filter cms build
 python3 pocketbase/tests/search_test.py /path/to/pocketbase /path/to/mono-codex
 ```
+
+If registration still responds with the old “12 à 72 caractères” message, redeploy
+this PocketBase service with the current tenant hooks and migrations. The service
+runs with `--hooksWatch=false`; a frontend/CMS rebuild alone does not replace the
+running registration hook. The shared editor policy also requires the current
+`cms-pocketbase:v1` bundle, refreshed by the tenant Docker build.
