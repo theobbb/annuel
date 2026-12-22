@@ -61,6 +61,10 @@ def main():
             print('PASS loading indexes exist and serve published year queries')
             for name in ['projects', 'students']:
                 columns = [row[1] for row in db.execute('PRAGMA table_info(_slug_test_' + name + ')')]
+                current_columns = {row[1] for row in db.execute('PRAGMA table_info(' + name + ')')}
+                retired = set(columns) - current_columns
+                assert retired == ({'description', 'pronouns'} if name == 'students' else set()), retired
+                columns = [column for column in columns if column in current_columns]
                 columns = ','.join('"' + column + '"' for column in columns)
                 before = db.execute('SELECT ' + columns + ' FROM _slug_test_' + name + ' ORDER BY id').fetchall()
                 after = db.execute('SELECT ' + columns + ' FROM ' + name + ' ORDER BY id').fetchall()

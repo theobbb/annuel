@@ -204,7 +204,9 @@ CMS bundle (editor password minimum migration `1794902400`).
 Registration atomically creates an unverified `student_accounts` email/password
 auth record and one owned `students` profile. No email verification, device
 restriction, or manual approval is required. One email identifies one account;
-the database enforces one profile per account. The profile's public contact email
+the database enforces one profile per account. The CMS signs students in
+immediately after registration and opens `/public/student`; no second login form
+is required. The profile's public contact email
 is separate from the private login email. No previous-year users are migrated.
 
 Students edit `/public/student/profile` and create/edit/delete their own projects
@@ -219,7 +221,11 @@ remove the relevant project credits/projects first if deletion is rejected.
 Media are saved directly on records: retained filenames and matching metadata
 are reordered together, deleted files are removed, and new uploads are appended.
 The public frontend can render direct video files as well as existing Mux media.
-Use browser-compatible MP4 for new videos; no new Mux asset is needed. Files keep
+The student editor restores the shared File field, drag-and-drop ordering, and
+five-column visual layout controls. Videos use the existing Mux processing
+component and save canonical `mux_playback_id` metadata. This needs the CMS Mux
+credentials and the authenticated student upload routes. Direct MP4 files remain
+renderable for existing records. Files keep
 the schema's existing unprotected setting: unpublished records are hidden from
 public queries, but a known direct media URL can still be fetched.
 
@@ -251,3 +257,24 @@ this PocketBase service with the current tenant hooks and migrations. The servic
 runs with `--hooksWatch=false`; a frontend/CMS rebuild alone does not replace the
 running registration hook. The shared editor policy also requires the current
 `cms-pocketbase:v1` bundle, refreshed by the tenant Docker build.
+
+## Retired student fields and restored editors
+
+Deploy `1797422407_annuel_student_fields.js` with the updated account hooks, then
+rebuild CMS and the public website. This intentionally removes `students.description`
+and `students.pronouns`, including their stored values. The `headshot` file field
+and existing portraits are retained. Students have no portrait control, and
+PocketBase rejects their uploads, replacements, and removals; verified editors
+continue to manage portraits through the normal student editor.
+
+`GET /api/annuel/student-schema` requires a student account and returns actual
+field metadata for students, projects, programmes, and programme types. It omits
+auth collections, hidden/owner fields, and student headshots. The CMS uses it for
+its standard relation pickers and File widgets, preserving schema validation.
+The student client has an in-memory auth store so relation queries cannot replace
+an admin tab's client session. Existing HttpOnly cookies remain separate.
+
+Programme and co-creator pickers retain search and record previews. Project files
+keep drag-and-drop ordering and the five-column arrow/width controls with captions;
+file identity keeps layout and video metadata attached during reordering/removal.
+The project background and edition accent use the shared color picker.

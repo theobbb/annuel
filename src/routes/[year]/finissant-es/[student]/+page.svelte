@@ -4,7 +4,6 @@
 	import Header from '$lib/ui/components/header.svelte';
 	import ProjectRow from '$lib/ui/components/project/project-row.svelte';
 	import RecordHeader from '$lib/ui/components/record/record-header.svelte';
-	import Markdown from '$lib/ui/markdown.svelte';
 
 	const { data } = $props();
 	const { student, projects } = $derived(data);
@@ -42,9 +41,6 @@
 						{/each}
 					</div>
 				{/if}
-				<!-- <div class={['max-w-200 text-base leading-snug text-balance sm:max-md:max-w-lg']}>
-					<Markdown text={student.description || ''} />
-				</div> -->
 				<div class="space-y-4 leading-tight md:mt-16">
 					{#if student.email}
 						<div>

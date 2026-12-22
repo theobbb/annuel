@@ -68,26 +68,32 @@ with logpath.open('w') as log:
         page('/public/register?token=' + invite)
         html, _ = page('/public/register?token=' + invite, {'token': invite, 'email': 'shortbrowser@example.invalid', 'password': 'seven77', 'passwordConfirm': 'seven77', 'first_name': 'Short', 'last_name': 'Password'}, expected=400)
         assert 'password:' in html and '12 à 72' not in html
+        _, final = page('/public/student')
+        assert final.endswith('/public/login')
         html, final = page('/public/register?token=' + invite, {'token': invite, 'email': 'browser@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888', 'first_name': 'Browser', 'last_name': 'Student'})
-        assert '/public/login?registered=1' in final, (final, html[-5000:], logpath.read_text()[-3500:])
-        html, final = page('/public/login', {'email': 'browser@example.invalid', 'password': 'eight888'})
         assert 'Mes projets' in html and final.endswith('/public/student'), final
         assert any(c.name == 'pb_student' for c in jar)
+        # Registration's session grants access immediately; ordinary login still
+        # works after signing out.
+        html, final = page('/public/student/profile')
+        assert 'Browser' in html and final.endswith('/profile')
+        page('/public/student?/logout', {})
+        html, final = page('/public/login', {'email': 'browser@example.invalid', 'password': 'eight888'})
+        assert final.endswith('/public/student')
         html, _ = page('/public/student/profile')
         assert 'Browser' in html
         controls = Controls(html)
         assert controls.named('first_name')[0]['value'] == 'Browser'
-        assert controls.named('headshot')[0]['type'] == 'file'
-        assert controls.named('program')[0]['type'] == 'hidden'
+        assert not controls.named('headshot') and not controls.named('pronouns') and not controls.named('description')
+        assert 'Programme' in html and 'Sélectionner' in html
         assert len(controls.named('social_name')) == 3
         assert any(button.get('type') == 'submit' for button in controls.buttons)
         html, _ = page('/public/student/projects/new')
         controls = Controls(html)
-        assert controls.named('students')[0]['type'] == 'checkbox'
-        assert 'checked' in controls.named('students')[0]
-        assert controls.named('new_files')[0]['type'] == 'file'
-        assert 'multiple' in controls.named('new_files')[0]
-        html, _ = page('/public/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'description': 'Saved through CMS', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
+        assert 'Co-créateur' in html and 'Sélectionner' in html
+        assert 'Images et vidéos' in html and 'Mise en page' in html and 'Upload' in html
+        assert 'grid-cols-5' in html and 'project-background' in html
+        html, _ = page('/public/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
         assert 'Fiche enregistrée' in html
         html, final = page('/public/student/projects/new?/save', {'name': 'Browser project', 'description': 'Direct record'})
         assert 'Projet enregistré' in html and '/projects/new' not in final, (final, html[:500])
@@ -109,17 +115,23 @@ with logpath.open('w') as log:
                 assert response.status == 200
                 html = response.read().decode()
                 assert 'enregistré' in html, html[-3000:]
-        upload(project_path + '?/save', [('name', 'Browser project')], [('new_files', 'one.png'), ('new_files', 'two.png')])
+        upload(project_path + '?/save', [('name', 'Browser project'), ('meta_files', '[{"caption":"First","col_start":1,"col_span":2},{"caption":"Second","col_start":3,"col_span":3}]')], [('files', 'one.png'), ('files', 'two.png')])
         browser_token = call('/api/collections/student_accounts/auth-with-password', {'identity': 'browser@example.invalid', 'password': 'eight888'})['token']
         project_id = project_path.split('/')[-1]
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
         assert len(saved['files']) == 2
         before_files = saved['files']
-        upload(project_path + '?/save', [('name', 'Browser project'), ('order_0', '2'), ('order_1', '1'), ('caption_0', 'First'), ('caption_1', 'Second')], [('new_files', 'three.png')])
+        upload(project_path + '?/save', [('name', 'Browser project'), ('files', json.dumps(list(reversed(before_files)))), ('meta_files', '[{"caption":"Second","col_start":3,"col_span":3},{"caption":"First","col_start":1,"col_span":2},{"caption":"","col_start":2,"col_span":3}]')], [('files', 'three.png')])
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
         assert saved['files'][:2] == list(reversed(before_files)) and len(saved['files']) == 3
         assert [m['caption'] for m in saved['meta_files']] == ['Second', 'First', '']
+        assert [(m['col_start'], m['col_span']) for m in saved['meta_files']] == [(3,3), (1,2), (2,3)]
+        html, _ = page(project_path)
+        assert 'Déplacer à gauche' in html and 'Augmenter la largeur' in html
+        assert 'grid-cols-5' in html
         upload('/public/student/profile?/save', [('first_name', 'BrowserUpdated'), ('last_name', 'Student')], [('headshot', 'portrait.png')])
+        browser_profile = call('/api/collections/students/records?' + urllib.parse.urlencode({'filter': 'owner="' + call('/api/collections/student_accounts/auth-refresh', {}, browser_token)['record']['id'] + '"'}), token=browser_token)['items'][0]
+        assert not browser_profile['headshot']
         html, _ = page('/public/student')
         assert 'Browser project' in html and 'modifiable' in html
         page(project_path + '?/delete', {})
@@ -165,7 +177,7 @@ with logpath.open('w') as log:
         html, final = page('/auth?/signin', {'email': 'editorform@example.invalid', 'password': 'editor88'})
         assert final.endswith('/home')
         print('PASS editor API and CMS accept 8-character passwords, reject 7, preserve failed invites, and expose PocketBase field errors')
-        print('PASS CMS HTTP registration, login, profile/project CRUD, admin roadmap and independent session cookies')
+        print('PASS CMS HTTP registration with automatic login, returning login, profile/project CRUD, admin roadmap and independent session cookies')
     finally:
         process.terminate()
         try: process.wait(timeout=5)

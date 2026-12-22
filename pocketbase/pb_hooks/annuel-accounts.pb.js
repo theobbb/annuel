@@ -9,6 +9,36 @@ onRecordUpdateRequest(
 	'projects'
 );
 
+// Authenticated field metadata for the library editors. No auth collections,
+// private ownership fields, or admin-only portrait controls are exposed.
+routerAdd(
+	'GET',
+	'/api/annuel/student-schema',
+	(e) => {
+		e.response.header().set('Cache-Control', 'private, no-store');
+		return e.json(200, {
+			version: 1,
+			collections: ['students', 'projects', 'programs', 'program_types'].map((name) => {
+				const collection = e.app.findCollectionByNameOrId(name);
+				return {
+					id: collection.id,
+					name,
+					type: collection.type,
+					fields: collection.fields
+						.filter(
+							(field) =>
+								!field.getHidden() &&
+								field.getName() !== 'owner' &&
+								!(name === 'students' && field.getName() === 'headshot')
+						)
+						.map((field) => ({ ...JSON.parse(JSON.stringify(field)), type: field.type() }))
+				};
+			})
+		});
+	},
+	$apis.requireAuth('student_accounts')
+);
+
 onRecordEnrich((e) => {
 	// A cohort directory is needed for crediting collaborators, not for sharing
 	// another student's contact email before launch.

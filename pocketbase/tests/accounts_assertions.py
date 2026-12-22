@@ -109,7 +109,7 @@ print('PASS separate edition links and student denial of administration')
 # filenames and append new file objects without duplicating records or uploads.
 import base64
 png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk1sAAAAASUVORK5CYII=')
-def multipart(path, parts, auth, method='POST'):
+def multipart(path, parts, auth, method='POST', expected=200):
     boundary = 'annuel-test-boundary-4928'
     data = bytearray()
     for name, value in parts:
@@ -123,8 +123,13 @@ def multipart(path, parts, auth, method='POST'):
         data.extend(b'\r\n')
     data.extend(('--' + boundary + '--\r\n').encode())
     req = urllib.request.Request(BASE + path, data=data, headers={'Authorization': auth, 'Content-Type': 'multipart/form-data; boundary=' + boundary}, method=method)
-    with urllib.request.urlopen(req) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(req) as response:
+            status, result = response.status, json.load(response)
+    except urllib.error.HTTPError as error:
+        status, result = error.code, json.load(error)
+    assert status == expected, (status, result)
+    return result
 media = multipart(api + 'projects/records', [('name', 'Media project'), ('files', '[]'), ('files', ('one.png', png)), ('files', ('two.png', png)), ('meta_files', '[{"caption":"one"},{"caption":"two"}]')], alice)
 assert len(media['files']) == 2
 files = media['files']
@@ -134,3 +139,17 @@ media = multipart(api + 'projects/records/' + media['id'], [('files', json.dumps
 assert len(media['files']) == 1 and media['meta_files'] == [{'caption': 'three'}]
 call(api + 'projects/records/' + media['id'], token=alice, method='DELETE', expected=204)
 print('PASS multipart uploads, file retention, reordering, additions, removals and aligned metadata')
+
+call('/api/annuel/student-schema', expected=401)
+schema = call('/api/annuel/student-schema', token=alice)
+assert {c['name'] for c in schema['collections']} == {'students', 'projects', 'programs', 'program_types'}
+student_fields = {f['name'] for c in schema['collections'] if c['name'] == 'students' for f in c['fields']}
+assert not {'headshot', 'owner', 'description', 'pronouns'} & student_fields
+assert 'program' in student_fields
+portrait = multipart(api + 'students/records/' + profile_a['id'], [('headshot', ('portrait.png', png))], token, 'PATCH')
+assert portrait['headshot'] and 'description' not in portrait and 'pronouns' not in portrait
+patch('students', profile_a['id'], {'headshot': ''}, alice, 403)
+multipart(api + 'students/records/' + profile_a['id'], [('headshot', ('forbidden.png', png))], alice, 'PATCH', 403)
+patch('students', profile_a['id'], {'first_name': 'Alice Updated'}, alice)
+assert call(api + 'students/records/' + profile_a['id'], token=alice)['headshot'] == portrait['headshot']
+print('PASS retired student fields, restricted widget metadata, editor portrait uploads, and rejection of student portrait replacement/removal')

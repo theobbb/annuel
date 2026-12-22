@@ -7,6 +7,13 @@ function content(event, creating) {
 	const record = event.record;
 	const year = event.auth.getString('year');
 	if (
+		record.collection().name === 'students' &&
+		(record.getString('headshot') !== (creating ? '' : record.original().getString('headshot')) ||
+			record.getUnsavedFiles('headshot').length > 0)
+	) {
+		throw new ForbiddenError('Les portraits sont gérés par l’administration.');
+	}
+	if (
 		!creating &&
 		(record.original().getString('owner') !== event.auth.id ||
 			record.getString('owner') !== event.auth.id ||

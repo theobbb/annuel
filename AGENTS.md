@@ -27,6 +27,9 @@
   duplicated control styling, global element overrides, and new scoped CSS when
   utilities or shared components already cover the need. Reserve inline/scoped
   styles for narrow cases such as dynamic media geometry.
+- Preserve existing editor capabilities when changing authentication or workflows:
+  use the shared File editor, searchable relation pickers, color picker, and visual
+  five-column media layout rather than replacing them with simpler controls.
 - Preserve Svelte 5 runes conventions and derive record/year-dependent values
   from props so navigation does not leave stale state.
 

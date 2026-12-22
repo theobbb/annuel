@@ -18,7 +18,7 @@ export async function load({ params, url }) {
 	const record = await route_record<Student>('students', params.year, params.student, url, {
 		expand: 'projects(students).students',
 		fields: [
-			'id,slug,first_name,last_name,pronouns,headshot,program,email,socials,sort_projects,description,year',
+			'id,slug,first_name,last_name,headshot,program,email,socials,sort_projects,year',
 			...project_card_fields.split(',').map((field) => 'expand.projects(students).' + field)
 		].join(',')
 	});

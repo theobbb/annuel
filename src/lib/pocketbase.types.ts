@@ -221,7 +221,6 @@ export type SponsorsRecord = {
 export type StudentsRecord<Tsocials = unknown, Tsort_projects = unknown> = {
 	slug?: string
 	created: IsoAutoDateString
-	description?: string
 	draft?: boolean
 	draft_of?: RecordIdString
 	email?: string
@@ -231,7 +230,6 @@ export type StudentsRecord<Tsocials = unknown, Tsort_projects = unknown> = {
 	is_latest?: boolean
 	last_name: string
 	program?: RecordIdString
-	pronouns?: string
 	socials?: null | Tsocials
 	sort_projects?: null | Tsort_projects
 	updated: IsoAutoDateString

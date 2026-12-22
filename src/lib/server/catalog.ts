@@ -40,7 +40,7 @@ export function student_catalog(year: string) {
 		pocketbase.collection('students').getFullList<StudentsRecord>({
 			filter: pocketbase.filter('year = {:year} && draft = false', { year }),
 			sort: 'last_name',
-			fields: 'id,slug,first_name,last_name,pronouns,program,headshot,year'
+			fields: 'id,slug,first_name,last_name,program,headshot,year'
 		})
 	);
 }
