@@ -40,14 +40,16 @@
 >
 	<div
 		class={[
-			'group/title text-sm text-balance max-md:mt-px max-md:gap-2 max-sm:col-span-full max-sm:row-start-2 max-sm:flex max-sm:grid-cols-2 md:text-base',
+			'group/title justify-between text-sm text-balance max-md:row-start-2 max-md:mt-px max-md:flex max-md:gap-2 max-sm:col-span-full md:text-base',
 			reverse ? 'col-start-[calc(var(--max)+1)] row-start-1' : ''
 		]}
 	>
-		<div class="pointer-events-none relative block leading-tight max-md:max-w-1/2 sm:-mt-1 lg:pr-6">
+		<div
+			class="pointer-events-none relative block text-base leading-tight max-md:max-w-1/2 sm:-mt-1 md:text-lg lg:pr-6"
+		>
 			{project.name}
 		</div>
-		<div class="text-muted"><Students {students} /></div>
+		<div class="mt-0.5 text-muted max-md:text-right"><Students {students} /></div>
 	</div>
 	<div
 		class="col-span-full grid grid-cols-3 gap-2 md:col-span-(--max) md:grid-cols-[repeat(calc(var(--max)),minmax(0,1fr))]"

@@ -10,6 +10,7 @@
 	import type { MetaFile } from './file.svelte';
 	import type { FileNameString, ProjectsRecord } from '$lib/pocketbase.types';
 	import Image from '$lib/ui/components/media/image.svelte';
+	import ImageLoader from '$lib/ui/components/media/image-loader.svelte';
 	import { get_media_type } from '$lib/utils/media-type';
 	import { page } from '$app/state';
 	import { url_query_param } from '$lib/utils/url';
@@ -263,7 +264,8 @@
 								{#if !item.meta.mux_playback_id || item.index === index}
 									<Media {project} file={item.file} meta={item.meta} lightbox />
 								{:else}
-									<img
+									<ImageLoader
+										class="size-full object-contain"
 										src="https://image.mux.com/{item.meta.mux_playback_id}/thumbnail.jpg"
 										alt=""
 										loading="lazy"

@@ -34,10 +34,10 @@ Legacy CMS session records do not grant access; create a verified `editors`
 account for the new CMS. No content or editor credentials are seeded by the
 tenant migrations.
 
-Public student submissions are not enabled by this migration. Content writes
-require verified editors, and `CMS_PUBLIC_COLLECTIONS` remains unset by default.
-The old public submission workflow needs its own permission and integration
-work before enabling it. The frontend/CMS API origins are not switched here.
+Student accounts and new-edition preparation are added separately by
+`1797422405_annuel_student_accounts.js` and `annuel-accounts*.js`, described below.
+The old anonymous draft registry is retired. Keep `CMS_PUBLIC_COLLECTIONS` unset;
+the new student interface does not need public schema discovery.
 
 The combined shared and tenant migrations were tested on PocketBase 0.42.2,
 including editor authentication, schema discovery, content CRUD/publication,
@@ -164,3 +164,77 @@ Deploy `1797422404_annuel_slugs.js` with the new slug hooks and search v3 route 
 The SvelteKit frontend resolves routes by year and slug, and redirects legacy ID URLs with status 308 while preserving query parameters. Search v3 adds slug fields to project, student and contributor results; v1 and v2 remain for compatibility and older migrations.
 
 The disposable `search_test.py` suite also checks backfill integrity, duplicate slugs in existing data, immutable edits, cross-year uniqueness, ID reservations, concurrent submissions and search slug payloads.
+
+## Student CMS and edition preparation
+
+Deploy `1797422405_annuel_student_accounts.js`, `annuel-accounts.js`, and
+`annuel-accounts.pb.js` together, then deploy the shared CMS and rebuild the
+Annuel frontend. Released migrations are unchanged. No existing records are
+claimed or rewritten, and no account credentials are seeded.
+
+The CMS Annuel tenant uses `https://api.annuel.3xw.ca`. Editors sign in at `/auth`
+with a verified `editors` email/password account, just as for LexPol. Provision
+the technical web person's verified editor record through the PocketBase
+Dashboard if it does not already exist. Verified editors retain full content CRUD
+across every year; they do not need a legacy `role` value.
+
+From `/data`, initialize a **new** year. The transaction creates an unpublished
+`years` record and a private `annuel_editions` record with a random registration
+secret. Existing/archived years cannot be enrolled in this workflow. Creation
+opens `/{year}/preparation`: a saved, independent checklist for edition visuals,
+registration, profiles/projects, the team/partners, and review. Publication is
+controlled in the year's configuration. Programme and role reference data stay
+shared across years rather than being duplicated.
+
+The preparation screen provides `/public/register?token=…` and an open/closed
+registration switch. Closing registration blocks new accounts immediately;
+existing accounts can still sign in at `/public/login`, and reopening restores
+the same link. The secret is stored in a hidden field in the editor-only edition
+collection, never in public year records or public schema responses. Only the
+verified-editor setup endpoint returns the link. Treat that link as access to
+register in its edition.
+
+Registration atomically creates an unverified `student_accounts` email/password
+auth record and one owned `students` profile. No email verification, device
+restriction, or manual approval is required. One email identifies one account;
+the database enforces one profile per account. The profile's public contact email
+is separate from the private login email. No previous-year users are migrated.
+
+Students edit `/public/student/profile` and create/edit/delete their own projects
+under `/public/student`. Students credited on another person's project see it
+marked **lecture seule**. PocketBase rules and request hooks enforce ownership,
+fixed account/year relations, same-year credits, and direct records; these are
+not UI-only permissions. The creator remains credited. Anonymous readers see
+only non-draft records in published years. Students can keep editing after launch.
+Deleting a profile remains subject to PocketBase's required project relationships;
+remove the relevant project credits/projects first if deletion is rejected.
+
+Media are saved directly on records: retained filenames and matching metadata
+are reordered together, deleted files are removed, and new uploads are appended.
+The public frontend can render direct video files as well as existing Mux media.
+Use browser-compatible MP4 for new videos; no new Mux asset is needed. Files keep
+the schema's existing unprotected setting: unpublished records are hidden from
+public queries, but a known direct media URL can still be fetched.
+
+Admin and student sessions use separate HttpOnly cookies (`pb_auth` and
+`pb_student`) and can coexist. Student pages and setup endpoints use no-store
+responses; student pages also suppress referrers. The CMS Compose deployment
+sets `BODY_SIZE_LIMIT=512M` for multipart uploads. Ensure the reverse proxy permits
+the intended upload size too. `CMS_ANNUEL_POCKETBASE_URL` is an optional CMS
+runtime override for isolated development; it defaults to the tenant URL above.
+
+Run all backend regressions against a disposable database:
+
+```sh
+python3 pocketbase/tests/search_test.py /path/to/pocketbase
+```
+
+To also exercise registration, login, profile/project editing, the admin roadmap,
+and separate session cookies through the built CMS, build CMS first and pass the
+monorepo root. The runner combines the actual shared bundle with tenant files and
+starts both apps on temporary localhost ports; it never uses deployed data:
+
+```sh
+pnpm --dir /path/to/mono-codex --filter cms build
+python3 pocketbase/tests/search_test.py /path/to/pocketbase /path/to/mono-codex
+```

@@ -20,6 +20,11 @@ def main():
         root = Path(directory)
         for kind in ['pb_migrations', 'pb_hooks']:
             shutil.copytree(tenant / kind, root / kind)
+        if len(sys.argv) > 2:
+            shared = Path(sys.argv[2]).resolve() / 'apps/cms/pocketbase'
+            for kind in ['pb_migrations', 'pb_hooks']:
+                for source in (shared / kind).glob('*.js'):
+                    shutil.copyfile(source, root / kind / source.name)
         # Minimal editor fixture; production supplies this through the CMS bundle.
         (root / 'pb_migrations/0000000001_test_editors.js').write_text('''
             migrate((app) => app.save(new Collection({
@@ -84,6 +89,10 @@ def main():
                 os.environ['ANNUEL_SEARCH_TEST_URL'] = origin
                 search_state = runpy.run_path(str(tenant / 'tests/search_assertions.py'), run_name='__main__')
                 runpy.run_path(str(tenant / 'tests/slug_assertions.py'), init_globals=search_state, run_name='__main__')
+                runpy.run_path(str(tenant / 'tests/accounts_assertions.py'), init_globals=search_state, run_name='__main__')
+                if len(sys.argv) > 2:
+                    os.environ['ANNUEL_CMS_TEST_LOG'] = str(root / 'cms.log')
+                    runpy.run_path(str(tenant / 'tests/cms_assertions.py'), init_globals={**search_state, 'sys': sys}, run_name='__main__')
             finally:
                 server.terminate()
                 try:

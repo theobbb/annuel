@@ -30,10 +30,11 @@
 					<div>
 						{#if year.poster}
 							<Image
+								aspect_ratio={2 / 3}
 								collection="years"
 								record_id={year.id}
 								filename={year.poster}
-								class="h-full w-full bg-white object-contain"
+								class="w-full bg-white object-contain"
 								alt="Affiche de l’Annuel de design {year.id}"
 								sizes="400x0,800x0,1200x0"
 							/>

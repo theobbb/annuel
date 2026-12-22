@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import ImageLoader from './image-loader.svelte';
 	import { PUBLIC_POCKETBASE_URL } from '$env/static/public';
 	import type { HTMLImgAttributes } from 'svelte/elements';
 
@@ -9,7 +9,6 @@
 		collection,
 		class: cx = '',
 		reveal = false,
-		nofade = false,
 		// These are now required or have sensible empty defaults
 		sizes,
 		sizes_attr = '100vw',
@@ -19,12 +18,10 @@
 		filename: string;
 		collection: string;
 		reveal?: boolean;
-		nofade?: boolean;
 		sizes: string;
 		sizes_attr?: string;
+		aspect_ratio?: number;
 	} & HTMLImgAttributes = $props();
-
-	let loaded = $state(false);
 
 	const baseUrl = $derived(
 		`${PUBLIC_POCKETBASE_URL}/api/files/${collection}/${record_id}/${filename}?format=webp`
@@ -65,19 +62,4 @@
 	);
 </script>
 
-<img
-	src={baseUrl}
-	{srcset}
-	sizes={parsed_sizes}
-	loading={props.loading ?? 'lazy'}
-	decoding="async"
-	alt={props.alt ?? ''}
-	class={[
-		cx,
-		'w-full object-cover transition duration-400',
-		'opacity-100',
-		browser && !loaded && reveal && 'translate-y-2 scale-105'
-	]}
-	onload={() => (loaded = true)}
-	{...props}
-/>
+<ImageLoader {...props} src={baseUrl} {srcset} sizes={parsed_sizes} class={cx} {reveal} />

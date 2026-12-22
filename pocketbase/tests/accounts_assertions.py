@@ -1,0 +1,126 @@
+"""Student accounts and edition lifecycle against the disposable test server."""
+import urllib.parse
+
+api = '/api/collections/'
+
+def records(collection, auth=None, **params):
+    return call(api + collection + '/records?' + urllib.parse.urlencode(params), token=auth)['items']
+
+def create(collection, data, auth=None, expected=200):
+    return call(api + collection + '/records', data, auth, expected=expected)
+
+def patch(collection, record, data, auth=None, expected=200):
+    return call(api + collection + '/records/' + record, data, auth, 'PATCH', expected)
+
+def register(email, link, **extra):
+    expected = extra.pop('_status', 204)
+    return call('/api/annuel/register', {'token': link, 'email': email, 'password': 'student-password-4928', 'passwordConfirm': 'student-password-4928', 'first_name': 'Student', 'last_name': email.split('@')[0], **extra}, expected=expected)
+
+def login(email):
+    auth = call(api + 'student_accounts/auth-with-password', {'identity': email, 'password': 'student-password-4928'})
+    return auth['token'], auth['record']
+
+call('/api/annuel/editions', {'year': '2031'}, expected=401)
+call('/api/annuel/editions', {'year': '2031'}, token, expected=201)
+call('/api/annuel/editions', {'year': '2031'}, token, expected=400)
+call('/api/annuel/editions', {'year': '2026'}, token, expected=400)
+setup = call('/api/annuel/editions/2031', token=token)['edition']
+link = setup['token']
+assert len(link) == 64 and setup['registration_open']
+assert 'registration_token' not in records('annuel_editions', token)[0]
+assert not records('annuel_editions')
+assert not records('years', filter='id="2031"')
+call('/api/annuel/register', {'token': 'bad'}, expected=400)
+call('/api/annuel/register', {'token': link, 'email': 'bad@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'different', 'first_name': 'Bad', 'last_name': 'Bad'}, expected=400)
+create('student_accounts', {'email': 'bypass@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'student-password-4928', 'year': '2031'}, expected=403)
+register('alice@example.invalid', link)
+register('bob@example.invalid', link)
+alice, account_a = login('alice@example.invalid')
+bob, account_b = login('bob@example.invalid')
+assert not account_a['verified']
+profile_a = records('students', alice, filter='owner="' + account_a['id'] + '"')[0]
+profile_b = records('students', bob, filter='owner="' + account_b['id'] + '"')[0]
+assert profile_a['year'] == '2031' and not profile_a['draft'] and profile_a['is_latest']
+assert len(records('students', alice, filter='year="2031"')) == 2
+assert not records('students', filter='year="2031"')
+patch('student_accounts', account_a['id'], {'year': '2026'}, alice, 404)
+patch('years', '2031', {'draft': False}, alice, 404)
+patch('students', profile_b['id'], {'first_name': 'Forged'}, alice, 404)
+patch('students', profile_a['id'], {'owner': account_b['id']}, alice, 403)
+patch('students', profile_a['id'], {'year': '2026'}, alice, 403)
+create('students', {'first_name': 'Duplicate', 'last_name': 'Profile'}, alice, 400)
+patch('students', profile_a['id'], {'first_name': 'Alice', 'email': 'public@example.invalid', 'draft': True}, alice)
+assert not records('students', alice, filter='id="' + profile_a['id'] + '"')[0]['draft']
+assert 'email' not in records('students', bob, filter='id="' + profile_a['id'] + '"')[0]
+project = create('projects', {'name': 'New owned project', 'owner': account_b['id'], 'year': '2026', 'students': [profile_b['id']], 'draft': True, 'draft_of': 'forged'}, alice)
+assert project['owner'] == account_a['id'] and project['year'] == '2031' and not project['draft'] and not project['draft_of']
+assert set(project['students']) == {profile_a['id'], profile_b['id']}
+assert records('projects', bob, filter='id="' + project['id'] + '"')
+assert not records('projects', filter='id="' + project['id'] + '"')
+patch('projects', project['id'], {'name': 'Bob cannot change'}, bob, 404)
+call(api + 'projects/records/' + project['id'], token=bob, method='DELETE', expected=404)
+patch('projects', project['id'], {'owner': account_b['id']}, alice, 403)
+patch('projects', project['id'], {'year': '2026'}, alice, 403)
+legacy_student = records('students', token, filter='year="2026"')[0]
+patch('projects', project['id'], {'students': [legacy_student['id']]}, alice, 400)
+patch('students', legacy_student['id'], {'first_name': 'Cannot claim'}, alice, 404)
+print('PASS account registration, ownership, collaborator read-only access, year isolation and anonymous rejection')
+call('/api/annuel/editions/2031', {'registration_open': False, 'roadmap': ['edition', 'team']}, token, 'PATCH', 204)
+assert call('/api/annuel/editions/2031', token=token)['edition']['roadmap'] == ['edition', 'team']
+call('/api/annuel/register', {'token': link, 'email': 'closed@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'student-password-4928', 'first_name': 'Closed', 'last_name': 'Test'}, expected=400)
+login('alice@example.invalid')
+patch('projects', project['id'], {'description': 'Still editable'}, alice)
+call('/api/annuel/editions/2031', {'registration_open': True, 'roadmap': []}, token, 'PATCH', 204)
+assert call('/api/annuel/editions/2031', token=token)['edition']['token'] == link
+register('charlie@example.invalid', link)
+charlie, account_c = login('charlie@example.invalid')
+assert not records('projects', charlie, filter='id="' + project['id'] + '"')
+patch('years', '2031', {'draft': False}, token)
+assert records('projects', filter='id="' + project['id'] + '"')
+assert len(records('students', filter='year="2031"')) == 3
+patch('projects', project['id'], {'description': 'Editable after launch'}, alice)
+assert records('projects', filter='id="' + project['id'] + '"')[0]['description'] == 'Editable after launch'
+patch('projects', project['id'], {'name': 'Admin edit'}, token)
+call(api + 'projects/records/' + project['id'], token=token, method='DELETE', expected=204)
+print('PASS registration toggles, roadmap persistence, publication, post-launch edits and full editor access')
+
+# New year links must never admit a student into a different cohort.
+call('/api/annuel/editions', {'year': '2032'}, token, expected=201)
+other_link = call('/api/annuel/editions/2032', token=token)['edition']['token']
+assert other_link != link
+register('nextyear@example.invalid', other_link)
+nextyear, _ = login('nextyear@example.invalid')
+assert not records('students', nextyear, filter='year="2031" && draft=true')
+call('/api/annuel/editions/2031', token=alice, expected=403)
+call('/api/annuel/editions/2031', {'registration_open': False}, alice, 'PATCH', 403)
+print('PASS separate edition links and student denial of administration')
+
+# Exercise the exact multipart encoding used by the CMS: retain/reorder existing
+# filenames and append new file objects without duplicating records or uploads.
+import base64
+png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk1sAAAAASUVORK5CYII=')
+def multipart(path, parts, auth, method='POST'):
+    boundary = 'annuel-test-boundary-4928'
+    data = bytearray()
+    for name, value in parts:
+        data.extend(('--' + boundary + '\r\n').encode())
+        if isinstance(value, tuple):
+            filename, content = value
+            data.extend(('Content-Disposition: form-data; name="' + name + '"; filename="' + filename + '"\r\nContent-Type: image/png\r\n\r\n').encode())
+            data.extend(content)
+        else:
+            data.extend(('Content-Disposition: form-data; name="' + name + '"\r\n\r\n' + str(value)).encode())
+        data.extend(b'\r\n')
+    data.extend(('--' + boundary + '--\r\n').encode())
+    req = urllib.request.Request(BASE + path, data=data, headers={'Authorization': auth, 'Content-Type': 'multipart/form-data; boundary=' + boundary}, method=method)
+    with urllib.request.urlopen(req) as response:
+        return json.load(response)
+media = multipart(api + 'projects/records', [('name', 'Media project'), ('files', '[]'), ('files', ('one.png', png)), ('files', ('two.png', png)), ('meta_files', '[{"caption":"one"},{"caption":"two"}]')], alice)
+assert len(media['files']) == 2
+files = media['files']
+media = multipart(api + 'projects/records/' + media['id'], [('files', json.dumps([files[1], files[0]])), ('files', ('three.png', png)), ('meta_files', '[{"caption":"two"},{"caption":"one"},{"caption":"three"}]')], alice, 'PATCH')
+assert media['files'][:2] == [files[1], files[0]] and len(media['files']) == 3, media
+media = multipart(api + 'projects/records/' + media['id'], [('files', json.dumps([media['files'][2]])), ('meta_files', '[{"caption":"three"}]')], alice, 'PATCH')
+assert len(media['files']) == 1 and media['meta_files'] == [{'caption': 'three'}]
+call(api + 'projects/records/' + media['id'], token=alice, method='DELETE', expected=204)
+print('PASS multipart uploads, file retention, reordering, additions, removals and aligned metadata')

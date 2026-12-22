@@ -18,7 +18,7 @@
 			// Use toUpperCase() here so 'd' is treated as 'D'
 			const firstChar = student.last_name[0].toUpperCase();
 
-			if (firstChar <= 'M') {
+			if (firstChar <= 'L') {
 				col_1.push(student);
 			} else {
 				col_2.push(student);
@@ -30,30 +30,38 @@
 	let hovered: StudentsRecord | null = $state(null);
 </script>
 
-<div class="grid-10 gap-y-0! leading-[1.5]">
+<div class="grid grid-cols-8 gap-y-0! text-base leading-tight [--index-w:3.9rem] md:text-lg">
 	{#each cols as col}
-		<div class="col-span-full sm:col-span-6 lg:col-span-3">
-			<div class="grid grid-cols-7 gap-x-gap lg:grid-cols-3">
-				{#each col as student, i}
-					<div class="text-right">
-						{#if student.last_name[0].toUpperCase() != col[i - 1]?.last_name[0].toUpperCase()}
+		<div
+			class="col-span-full grid grid-cols-[var(--index-w)_1fr] content-start sm:col-span-6 md:col-span-3 md:first:col-span-4 md:nth-2:-ml-(--index-w)"
+		>
+			{#each col as student, i}
+				{#if student.last_name[0].toUpperCase() != col[i - 1]?.last_name[0].toUpperCase()}
+					<div
+						class="relative col-start-1 row-span-(--col-len) mr-4.5 text-right"
+						style="--col-len: {col.length}"
+					>
+						<div class="sticky top-12 py-1 text-muted md:py-0.5">
 							<div>{student.last_name[0].toUpperCase()}</div>
-						{/if}
+						</div>
 					</div>
-					<div class="col-span-6 flex lg:col-span-2">
-						<a
-							onmouseenter={() => (hovered = student)}
-							href="/{page.params.year}/finissant-es/{student.slug || student.id}"
-							class={[hovered?.id == student.id && 'underline']}
-						>
-							{student.last_name}, {student.first_name}
-						</a>
-					</div>
-				{/each}
-			</div>
+				{/if}
+				<div class="col-start-2 flex border-black/20 max-md:border-b md:mr-4">
+					<a
+						onmouseenter={() => (hovered = student)}
+						href="/{page.params.year}/finissant-es/{student.slug || student.id}"
+						class={[
+							'block py-1 max-md:w-full max-md:no-underline! md:py-0.5',
+							hovered?.id == student.id && 'underline'
+						]}
+					>
+						{student.last_name}, {student.first_name}
+					</a>
+				</div>
+			{/each}
 		</div>
 	{/each}
-	<div class="relative col-span-2 col-start-9 row-start-1 max-sm:hidden">
+	<div class="relative col-start-8 row-start-1 max-sm:hidden">
 		<div class="sticky top-14 lg:top-16">
 			<FaceCard student={hovered} link={Boolean(hovered)} />
 		</div>

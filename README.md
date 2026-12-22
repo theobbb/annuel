@@ -89,3 +89,9 @@ Before replacing the existing site:
 - Submit `https://annuel-design.uqam.ca/sitemap.xml` in Google Search Console and Bing Webmaster Tools after launch. Check representative old ID URLs, canonical tags, rendered pages and 404 reports. The domain is unchanged, so a Search Console Change of Address request is unnecessary.
 
 No special AI-only markup or `llms.txt` is needed: discoverable links, server-rendered text, meaningful images and accurate structured data provide the foundation. This implementation follows [Google's AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) and [URL migration guidance](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes). Indexing and ranking still depend on crawling and the published content.
+
+### Image loading
+
+`media/image.svelte` and `media/gif.svelte` share `media/image-loader.svelte`. For a direct URL, use `ImageLoader` with normal image attributes. Pass `aspect_ratio` or `width` and `height` to reserve its shape, or use `class="h-full"` inside an already sized container. `class` and `style` apply to the frame; `image_class` applies to the image. Object fit and position inherit from the frame.
+
+The frame shows an inset ring while loading and on failure. Every successful entrance fades in, including cached images and source changes. `reveal` pairs the fade with the portraits' slide and scale. Reduced motion shortens both effects. `--image-enter-duration` controls duration and `--image-ring` controls the outline.

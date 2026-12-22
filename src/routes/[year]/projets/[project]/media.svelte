@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pocketbase } from '$lib/pocketbase';
 	import type { FileNameString, ProjectsRecord } from '$lib/pocketbase.types';
 	import Gif from '$lib/ui/components/media/gif.svelte';
 	import Image from '$lib/ui/components/media/image.svelte';
@@ -36,10 +37,22 @@
 
 {#if meta.mux_playback_id}
 	<Video playback_id={meta.mux_playback_id} aria-label={meta.caption || project.name} />
+{:else if media_type == 'video'}
+	<video src={pocketbase.files.getURL(project, file)} controls playsinline preload="metadata" aria-label={meta.caption || project.name} class="w-full" style:aspect-ratio={meta.aspect_ratio || undefined}>
+		<track kind="captions" />
+	</video>
 {:else if media_type == 'gif'}
-	<Gif alt={meta.caption || project.name || ''} collection="projects" filename={file} record_id={project.id} class="w-full" />
+	<Gif
+		aspect_ratio={meta.aspect_ratio}
+		alt={meta.caption || project.name || ''}
+		collection="projects"
+		filename={file}
+		record_id={project.id}
+		class="w-full"
+	/>
 {:else if media_type == 'image'}
 	<Image
+		aspect_ratio={meta.aspect_ratio}
 		alt={meta.caption || project.name || ''}
 		loading={lightbox || project.files?.[0] === file ? 'eager' : 'lazy'}
 		fetchpriority={!lightbox && project.files?.[0] === file ? 'high' : 'auto'}

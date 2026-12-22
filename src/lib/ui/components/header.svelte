@@ -83,19 +83,17 @@
 		id="mobile-navigation"
 		inert={!menu_open}
 		class={[
-			'py-12- absolute top-12 right-0 left-0 z-100 border-b bg-background px-page-x py-6 shadow-lg transition',
+			'py-12- absolute top-12 right-0 left-0 z-100 border-b bg-background px-page-x py-6 shadow-lg transition **:border-foreground/30',
 			menu_open ? '' : 'pointer-events-none -translate-y-4 opacity-0'
 		]}
 	>
-		<div
-			class="gap-4- flex flex-col items-center border-t border-black/30 text-center text-xl uppercase"
-		>
+		<div class="gap-4- flex flex-col items-center border-t text-center text-xl uppercase">
 			{#each links as { name, href }, i}
 				{@const active = i == 0 ? page.route.id == '/[year]' : page.route.id?.startsWith(href)}
 				<a
 					href={resolve(href, { year: current_year })}
 					aria-current={active ? 'page' : undefined}
-					class={['block w-full  border-b border-black/30 py-2', active ? 'underline' : '']}
+					class={['block w-full  border-b  py-2', active ? 'underline' : '']}
 				>
 					{name}
 				</a>

@@ -53,10 +53,11 @@
 		<a class="col-span-5 -col-end-1 lg:col-span-2 lg:-col-end-1" href={getModifiedUrl(year.id)}>
 			{#if year.poster}
 				<Image
+					aspect_ratio={2 / 3}
 					collection="years"
 					record_id={year.id}
 					filename={year.poster}
-					class="h-full w-full object-contain"
+					class="w-full object-contain"
 					alt="Affiche de l’Annuel de design {year.id}"
 					sizes="400x0,800x0,1200x0"
 				/>

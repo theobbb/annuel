@@ -28,14 +28,7 @@
 		<div class="-my-0.5 bg-black/80 px-1 py-0.5 text-white uppercase">Billeterie</div>
 	</div>
 </div>
-<Header class={['lg:-mt-48!-']}>
-	<a
-		class="col-span-4 col-start-9 row-start-1 text-right max-lg:hidden sm:col-span-4 sm:col-start-9 sm:row-start-2 lg:col-span-1 lg:col-start-10 lg:row-start-1"
-		href="/archives"
-	>
-		Archives (+)
-	</a>
-</Header>
+<Header />
 <div class="mb-4 items-end max-md:flex max-md:justify-between">
 	<div class=" w-fit leading-[110%] text-muted md:mx-auto md:text-center">
 		? une exposition des finissant.es
@@ -89,7 +82,7 @@
 		</div>
 	</div>
 </div>
-<div class="mt-12 mb-24 md:mb-24"><Sponsors /></div>
+<div class="-mx-page-x mt-12 mb-24 md:mb-8"><Sponsors /></div>
 
 <div class="grid-10 lg:mt-24- hidden!">
 	<!-- <div class="col-span-2 mt-100 mr-12 max-w-50 text-sm leading-[110%]">

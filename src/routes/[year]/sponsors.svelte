@@ -2,8 +2,12 @@
 	import { page } from '$app/state';
 	import { PUBLIC_POCKETBASE_URL } from '$env/static/public';
 	import type { SponsorsRecord } from '$lib/pocketbase.types';
+	import ImageLoader from '$lib/ui/components/media/image-loader.svelte';
 
 	const sponsors: SponsorsRecord[] = $derived(page.data.sponsors);
+
+	const logoSrc = (s: SponsorsRecord) =>
+		`${PUBLIC_POCKETBASE_URL}/api/files/sponsors/${s.id}/${s.logo}`;
 
 	// Horizontal padding of the wall, as a fraction of its width. Sponsors never enter it;
 	// only decorative bricks do (the wall's overflow-hidden clips them at the container edge).
@@ -12,8 +16,8 @@
 	// Index 0 = size 1 (least prominent) ... last = most prominent.
 	// Only the height is fixed per tier. Width comes from how many sponsors share the course.
 	const heights = [
-		'h-14 md:h-16', // size 1: smallest bricks, bottom of the wall
-		'h-20 md:h-24', // size 2
+		'h-14 md:h-20', // size 1: smallest bricks, bottom of the wall
+		'h-20 md:h-28', // size 2
 		'h-28 md:h-36' // size 3: biggest bricks, top of the wall
 	];
 
@@ -121,11 +125,11 @@
 		`left: calc(${pct(x0 + k * pitch)}% + var(--g)); width: calc(${pct(pitch)}% - 2 * var(--g));`;
 </script>
 
-<!-- overflow-hidden clips the decorative bricks at the edge of the wall. --g = half the mortar gap. -->
-<div class="mx-auto w-full overflow-hidden [--g:0.125rem] md:[--g:0.1875rem]">
+<div
+	class="mx-auto w-full overflow-hidden [--g:0.125rem] **:inset-ring-black/40 md:[--g:0.1875rem]"
+>
 	<div class="flex flex-col gap-1 md:gap-1.5">
 		{#each rows as { size, children, decorative, x0, pitch } (size)}
-			<!-- One tier = one course of bricks -->
 			<div class="relative {heights[size - 1]}">
 				{#each decorative as k (k)}
 					<div
@@ -142,22 +146,30 @@
 						target={sponsor.url ? '_blank' : undefined}
 						rel={sponsor.url ? 'noopener noreferrer' : undefined}
 						class={[
-							'absolute top-0 flex h-full flex-col items-center justify-center inset-ring inset-ring-black/60',
+							'absolute top-0 flex h-full flex-col items-center justify-center inset-ring ',
 							sponsor.url && 'no-hover'
 						]}
 						style={place_brick(x0, pitch, i)}
 					>
-						<div class="w-full px-1.5 text-sm text-muted">
+						<div class="w-full px-1.5 pt-0.5 text-xs text-muted">
 							{sponsor.name}
 						</div>
-						<img
-							class="max-w-64- m-auto h-full w-full object-contain px-12 py-2"
-							src="{PUBLIC_POCKETBASE_URL}/api/files/sponsors/{sponsor.id}/{sponsor.logo}"
-							alt={sponsor.name}
-						/>
+						<div class="relative size-full flex-1">
+							<div class="absolute inset-0 size-full px-4 py-2 pt-1 opacity-90">
+								{@render logo(sponsor)}
+							</div>
+						</div>
 					</svelte:element>
 				{/each}
 			</div>
 		{/each}
 	</div>
 </div>
+
+{#snippet logo(sponsor: SponsorsRecord)}
+	<ImageLoader
+		src={logoSrc(sponsor)}
+		alt={sponsor.name}
+		class="h-full w-full object-contain [--image-ring:transparent]"
+	/>
+{/snippet}
