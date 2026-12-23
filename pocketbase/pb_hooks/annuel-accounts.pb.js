@@ -76,7 +76,6 @@ routerAdd(
 			app.save(year);
 			const setup = new Record(app.findCollectionByNameOrId('annuel_editions'));
 			setup.set('year', body.year);
-			setup.set('registration_token', $security.randomString(64));
 			setup.set('registration_open', true);
 			setup.set('roadmap', []);
 			app.save(setup);
@@ -97,7 +96,7 @@ routerAdd(
 		return e.json(200, {
 			edition: {
 				registration_open: setup.getBool('registration_open'),
-				token: setup.getString('registration_token'),
+				token: setup.getString('year'),
 				roadmap: setup.get('roadmap')
 			}
 		});
@@ -141,7 +140,7 @@ routerAdd('POST', '/api/annuel/register', (e) => {
 		last_name: ''
 	});
 	e.bindBody(body);
-	if (!/^[A-Za-z0-9]{64}$/.test(body.token) || body.password !== body.passwordConfirm) {
+	if (!/^[0-9]{4}$/.test(body.token) || body.password !== body.passwordConfirm) {
 		throw new BadRequestError('Vérifiez le lien et la confirmation du mot de passe.');
 	}
 	// app.save validates password/email/profile fields against their collection
@@ -149,7 +148,7 @@ routerAdd('POST', '/api/annuel/register', (e) => {
 	e.app.runInTransaction((app) => {
 		const setup = app.findRecordsByFilter(
 			'annuel_editions',
-			'registration_token = {:token} && registration_open = true',
+			'year = {:token} && registration_open = true',
 			'',
 			1,
 			0,

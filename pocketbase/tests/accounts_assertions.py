@@ -26,11 +26,21 @@ call('/api/annuel/editions', {'year': '2031'}, token, expected=400)
 call('/api/annuel/editions', {'year': '2026'}, token, expected=400)
 setup = call('/api/annuel/editions/2031', token=token)['edition']
 link = setup['token']
-assert len(link) == 64 and setup['registration_open']
+assert link == '2031' and setup['registration_open']
 assert 'registration_token' not in records('annuel_editions', token)[0]
 assert not records('annuel_editions')
 assert not records('years', filter='id="2031"')
 call('/api/annuel/register', {'token': 'bad'}, expected=400)
+legacy = call('/api/annuel/editions/2028', token=token)['edition']
+assert legacy == {'registration_open': False, 'token': '2028', 'roadmap': ['edition']}
+register('legacy-link@example.invalid', 'l' * 64, _status=400)
+register('closed-year@example.invalid', '2028', _status=400)
+call('/api/annuel/editions/2028', {'registration_open': True, 'roadmap': ['edition']}, token, 'PATCH', 204)
+register('year-id@example.invalid', '2028')
+assert login('year-id@example.invalid')[1]['year'] == '2028'
+call('/api/annuel/editions/2028', {'registration_open': False, 'roadmap': ['edition']}, token, 'PATCH', 204)
+print('PASS year-ID registration migrates initialized editions, rejects old secrets, and preserves registration toggles')
+
 call('/api/annuel/register', {'token': link, 'email': 'bad@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'different', 'first_name': 'Bad', 'last_name': 'Bad'}, expected=400)
 create('student_accounts', {'email': 'bypass@example.invalid', 'password': 'student-password-4928', 'passwordConfirm': 'student-password-4928', 'year': '2031'}, expected=403)
 # The auth collection, not the registration hook, defines password constraints.

@@ -178,21 +178,20 @@ the technical web person's verified editor record through the PocketBase
 Dashboard if it does not already exist. Verified editors retain full content CRUD
 across every year; they do not need a legacy `role` value.
 
-From `/data`, initialize a **new** year. The transaction creates an unpublished
-`years` record and a private `annuel_editions` record with a random registration
-secret. Existing/archived years cannot be enrolled in this workflow. Creation
-opens `/{year}/preparation`: a saved, independent checklist for edition visuals,
+From the year-management page linked by the year selector in `/data`, initialize a **new** year. The transaction creates an unpublished
+`years` record and a private `annuel_editions` record. Existing/archived years cannot be enrolled in this workflow. Creation
+opens `/data/{year}/preparation`: a saved, independent checklist for edition visuals,
 registration, profiles/projects, the team/partners, and review. Publication is
 controlled in the year's configuration. Programme and role reference data stay
 shared across years rather than being duplicated.
 
-The preparation screen provides `/public/register?token=…` and an open/closed
-registration switch. Closing registration blocks new accounts immediately;
-existing accounts can still sign in at `/public/login`, and reopening restores
-the same link. The secret is stored in a hidden field in the editor-only edition
-collection, never in public year records or public schema responses. Only the
-verified-editor setup endpoint returns the link. Treat that link as access to
-register in its edition.
+The preparation screen provides `/public/register?token={year.id}` and an
+open/closed registration switch. The link redirects to `/public/{year}/register`.
+Closing registration blocks new accounts immediately; existing accounts can
+still sign in at `/public/{year}/login`, and reopening restores the same link.
+`1797422408_annuel_year_registration.js` removes the former stored registration
+secret while preserving initialized editions and their registration settings.
+Deploy this migration and the updated account hook together before the CMS.
 
 `1797422406_annuel_student_password_minimum.js` sets the `student_accounts`
 password field minimum to **8 characters**. Registration relies on PocketBase
@@ -205,18 +204,23 @@ Registration atomically creates an unverified `student_accounts` email/password
 auth record and one owned `students` profile. No email verification, device
 restriction, or manual approval is required. One email identifies one account;
 the database enforces one profile per account. The CMS signs students in
-immediately after registration and opens `/public/student`; no second login form
+immediately after registration and opens `/public/{year}/student`; no second login form
 is required. The profile's public contact email
 is separate from the private login email. No previous-year users are migrated.
 
-Students edit `/public/student/profile` and create/edit/delete their own projects
-under `/public/student`. Students credited on another person's project see it
+Students edit `/public/{year}/student/profile` and create/edit/delete their own projects
+under `/public/{year}/student`. Students credited on another person's project see it
 marked **lecture seule**. PocketBase rules and request hooks enforce ownership,
 fixed account/year relations, same-year credits, and direct records; these are
 not UI-only permissions. The creator remains credited. Anonymous readers see
 only non-draft records in published years. Students can keep editing after launch.
 Deleting a profile remains subject to PocketBase's required project relationships;
 remove the relevant project credits/projects first if deletion is rejected.
+
+Student project descriptions use the shared Markdown editor. The session controls
+accept a four-digit year and Automne/Hiver/Été; the CMS validates these and stores
+`YY.0`, `YY.1`, or `YY.2` respectively in the existing text field (for example,
+2027 Été becomes `27.2`). PocketBase continues to validate record fields.
 
 Media are saved directly on records: retained filenames and matching metadata
 are reordered together, deleted files are removed, and new uploads are appended.

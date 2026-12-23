@@ -44,6 +44,11 @@
 - Admins authenticate through the shared verified `editors` auth collection;
   students authenticate through Annuel's separate `student_accounts` collection.
   Keep their sessions and permissions independent.
+- Student CMS routes use `/public/{year}/…`; registration links use the year
+  record ID via `/public/register?token={year.id}`. Preserve the edition's
+  registration toggle independently of existing students' access.
+- The student project session UI validates a four-digit year and term in the CMS,
+  then stores `YY.0` (Automne), `YY.1` (Hiver), or `YY.2` (Été) as text.
 - Enforce ownership and year restrictions in PocketBase rules/hooks, not only in
   UI controls. Student records are edited directly; do not reintroduce anonymous
   submissions, copied drafts, or manual approval/merge workflows.

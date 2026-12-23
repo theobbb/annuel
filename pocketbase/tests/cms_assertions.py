@@ -7,10 +7,12 @@ class Controls(HTMLParser):
         super().__init__()
         self.inputs = []
         self.buttons = []
+        self.links = []
         self.feed(html)
     def handle_starttag(self, tag, attrs):
         if tag == 'input': self.inputs.append(dict(attrs))
         if tag == 'button': self.buttons.append(dict(attrs))
+        if tag == 'a': self.links.append(dict(attrs))
     def named(self, name):
         return [field for field in self.inputs if field.get('name') == name]
 
@@ -36,7 +38,7 @@ with logpath.open('w') as log:
     try:
         for _ in range(100):
             try:
-                with urllib.request.urlopen(urllib.request.Request(cms_base + '/public/login', headers={'Host': cms_host, 'X-Forwarded-Proto': 'http', 'Accept': 'text/html'}), timeout=1) as response:
+                with urllib.request.urlopen(urllib.request.Request(cms_base + '/public/2033/login', headers={'Host': cms_host, 'X-Forwarded-Proto': 'http', 'Accept': 'text/html'}), timeout=1) as response:
                     assert response.status == 200
                     break
             except (urllib.error.URLError, TimeoutError):
@@ -62,25 +64,28 @@ with logpath.open('w') as log:
             return html, final_url
         call('/api/annuel/editions', {'year': '2033'}, token, expected=201)
         invite = call('/api/annuel/editions/2033', token=token)['edition']['token']
-        html, final = page('/public/student')
-        assert '/public/login' in final
+        html, final = page('/public/2033/student')
+        assert '/public/2033/login' in final
         page('/public/2026/finissant-es', expected=410)
-        page('/public/register?token=' + invite)
-        html, _ = page('/public/register?token=' + invite, {'token': invite, 'email': 'shortbrowser@example.invalid', 'password': 'seven77', 'passwordConfirm': 'seven77', 'first_name': 'Short', 'last_name': 'Password'}, expected=400)
+        assert invite == '2033'
+        _, final = page('/public/register?token=' + invite)
+        assert final.endswith('/public/2033/register')
+        html, _ = page('/public/2033/register', {'token': invite, 'email': 'shortbrowser@example.invalid', 'password': 'seven77', 'passwordConfirm': 'seven77', 'first_name': 'Short', 'last_name': 'Password'}, expected=400)
         assert 'password:' in html and '12 à 72' not in html
-        _, final = page('/public/student')
-        assert final.endswith('/public/login')
-        html, final = page('/public/register?token=' + invite, {'token': invite, 'email': 'browser@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888', 'first_name': 'Browser', 'last_name': 'Student'})
-        assert 'Mes projets' in html and final.endswith('/public/student'), final
+        _, final = page('/public/2033/student')
+        assert final.endswith('/public/2033/login')
+        html, final = page('/public/2033/register', {'token': invite, 'email': 'browser@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888', 'first_name': 'Browser', 'last_name': 'Student'})
+        assert 'Mes projets' in html and final.endswith('/public/2033/student'), final
         assert any(c.name == 'pb_student' for c in jar)
         # Registration's session grants access immediately; ordinary login still
         # works after signing out.
-        html, final = page('/public/student/profile')
+        html, final = page('/public/2033/student/profile')
         assert 'Browser' in html and final.endswith('/profile')
-        page('/public/student?/logout', {})
-        html, final = page('/public/login', {'email': 'browser@example.invalid', 'password': 'eight888'})
-        assert final.endswith('/public/student')
-        html, _ = page('/public/student/profile')
+        page('/public/2033/student?/logout', {})
+        page('/public/2032/login', {'email': 'browser@example.invalid', 'password': 'eight888'}, expected=403)
+        html, final = page('/public/2033/login', {'email': 'browser@example.invalid', 'password': 'eight888'})
+        assert final.endswith('/public/2033/student')
+        html, _ = page('/public/2033/student/profile')
         assert 'Browser' in html
         controls = Controls(html)
         assert controls.named('first_name')[0]['value'] == 'Browser'
@@ -88,22 +93,32 @@ with logpath.open('w') as log:
         assert 'Programme' in html and 'Sélectionner' in html
         assert len(controls.named('social_name')) == 3
         assert any(button.get('type') == 'submit' for button in controls.buttons)
-        html, _ = page('/public/student/projects/new')
+        html, _ = page('/public/2033/student/projects/new')
         controls = Controls(html)
         assert 'Co-créateur' in html and 'Sélectionner' in html
         assert 'Images et vidéos' in html and 'Mise en page' in html and 'Upload' in html
         assert 'grid-cols-5' in html and 'project-background' in html
-        html, _ = page('/public/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
+        assert controls.named('session_year')[0]['type'] == 'number'
+        assert controls.named('session_term')[0]['type'] == 'hidden'
+        assert controls.named('description')[0]['type'] == 'hidden'
+        html, _ = page('/public/2033/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
         assert 'Fiche enregistrée' in html
-        html, final = page('/public/student/projects/new?/save', {'name': 'Browser project', 'description': 'Direct record'})
+        html, final = page('/public/2033/student/projects/new?/save', {'name': 'Browser project', 'description': '# Header\n\n**Direct record**', 'session_year': '2021', 'session_term': '0'})
         assert 'Projet enregistré' in html and '/projects/new' not in final, (final, html[:500])
         project_path = urllib.parse.urlparse(final).path
+        assert project_path.startswith('/public/2033/student/projects/')
+        page('/public/2032/student/profile', expected=403)
+        for bad_year, bad_term in [('202', '0'), ('20277', '0'), ('2021.5', '1'), ('2021', '3'), ('2021', 'Automne')]:
+            page(project_path + '?/save', {'name': 'Invalid session', 'session_year': bad_year, 'session_term': bad_term}, expected=400)
+
         # Real CMS multipart actions, including replacement and file metadata.
         import base64
         pixel = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk1sAAAAASUVORK5CYII=')
         def upload(path, fields, files):
             boundary = 'annuel-cms-upload-4928'
             body = bytearray()
+            if '/projects/' in path:
+                fields = [*fields, ('session_year', '2027'), ('session_term', '2')]
             for name, value in fields:
                 body.extend(('--' + boundary + '\r\nContent-Disposition: form-data; name="' + name + '"\r\n\r\n' + str(value) + '\r\n').encode())
             for name, filename in files:
@@ -120,6 +135,7 @@ with logpath.open('w') as log:
         project_id = project_path.split('/')[-1]
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
         assert len(saved['files']) == 2
+        assert saved['session'] == '27.2' and saved['description'].replace('\r\n', '\n') == '# Header\n\n**Direct record**', (saved['session'], saved['description'])
         before_files = saved['files']
         upload(project_path + '?/save', [('name', 'Browser project'), ('files', json.dumps(list(reversed(before_files)))), ('meta_files', '[{"caption":"Second","col_start":3,"col_span":3},{"caption":"First","col_start":1,"col_span":2},{"caption":"","col_start":2,"col_span":3}]')], [('files', 'three.png')])
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
@@ -129,13 +145,15 @@ with logpath.open('w') as log:
         html, _ = page(project_path)
         assert 'Déplacer à gauche' in html and 'Augmenter la largeur' in html
         assert 'grid-cols-5' in html
-        upload('/public/student/profile?/save', [('first_name', 'BrowserUpdated'), ('last_name', 'Student')], [('headshot', 'portrait.png')])
+        assert Controls(html).named('session_year')[0]['value'] == '2027'
+        assert Controls(html).named('session_term')[0]['value'] == '2'
+        upload('/public/2033/student/profile?/save', [('first_name', 'BrowserUpdated'), ('last_name', 'Student')], [('headshot', 'portrait.png')])
         browser_profile = call('/api/collections/students/records?' + urllib.parse.urlencode({'filter': 'owner="' + call('/api/collections/student_accounts/auth-refresh', {}, browser_token)['record']['id'] + '"'}), token=browser_token)['items'][0]
         assert not browser_profile['headshot']
-        html, _ = page('/public/student')
+        html, _ = page('/public/2033/student')
         assert 'Browser project' in html and 'modifiable' in html
         page(project_path + '?/delete', {})
-        html, _ = page('/public/student')
+        html, _ = page('/public/2033/student')
         assert 'Browser project' not in html
         # Admin and student cookies coexist. Signing out of either does not sign
         # the other out, and a student session never authorizes admin routes.
@@ -143,21 +161,51 @@ with logpath.open('w') as log:
         assert final.endswith('/auth')
         html, final = page('/auth?/signin', {'email': 'editor@example.invalid', 'password': 'annuel-test-only-password-4928'})
         assert final.endswith('/home'), final
-        html, _ = page('/2033/preparation')
+        def assert_navigation(html):
+            links = Controls(html).links
+            for name, href in [('Home', '/home'), ('Data', '/data'), ('Team', '/team/users'), ('Settings', '/settings/profile')]:
+                assert sum(link.get('href') == href and link.get('aria-label') == name for link in links) == 1, (href, links)
+        assert_navigation(html)
+        html, final = page('/data')
+        assert final.endswith('/data/2033'), final
+        assert 'Annuel 2033' in html and 'Choisir une année, 2033 sélectionnée' in html
+        selector = next(link for link in Controls(html).links if link.get('aria-label') == 'Choisir une année, 2033 sélectionnée')
+        assert selector['href'] == '/data/2033/years'
+        year_html, _ = page(selector['href'])
+        assert 'Années' in year_html and 'Initialiser une année' in year_html
+        assert_navigation(html)
+        html, _ = page('/data/2032/projects')
+        assert_navigation(html)
+        html, final = page('/data')
+        assert final.endswith('/data/2032'), final
+        html, _ = page('/data/2032/programs')
+        assert_navigation(html)
+        html, _ = page('/team/users')
+        assert_navigation(html)
+        html, _ = page('/settings/profile')
+        assert_navigation(html)
+        html, final = page('/2033/preparation')
+        assert final.endswith('/data/2033/preparation'), final
+        page('/data/1999', expected=404)
+        html, final = page('/data')
+        assert final.endswith('/data/2033'), final
+        print('PASS persistent four-link navigation, selected-year configuration, year-prefixed reference views, and legacy redirects')
+        html, _ = page('/data/2033/preparation')
         assert 'Préparer l’Annuel 2033' in html and invite in html
         controls = Controls(html)
         assert {field['value'] for field in controls.named('roadmap')} == {'edition', 'registration', 'profiles', 'team', 'review'}
         assert 'checked' in controls.named('registration_open')[0]
         assert controls.named('registration_open')[0]['type'] == 'checkbox'
-        page('/2033/years')
-        page('/2033/preparation', {'roadmap': ['edition', 'review']})
+        page('/data/2033/years')
+        page('/data/2033/preparation', {'roadmap': ['edition', 'review']})
         assert not call('/api/annuel/editions/2033', token=token)['edition']['registration_open']
-        html, _ = page('/2033')
+        page('/public/2033/student/profile')
+        html, _ = page('/data/2033')
         assert 'Configuration' in html or 'Texte de présentation' in html
-        page('/public/student?/logout', {})
-        html, final = page('/public/student')
-        assert final.endswith('/public/login')
-        page('/2033/preparation')
+        page('/public/2033/student?/logout', {})
+        html, final = page('/public/2033/student')
+        assert final.endswith('/public/2033/login')
+        page('/data/2033/preparation')
         # Editor invitation acceptance delegates password/email validation to
         # the shared auth fields and keeps failed invitations reusable.
         invalid_email = call('/api/cms/editors/invite', {'email': 'not-an-email'}, token, expected=400)

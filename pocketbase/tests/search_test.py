@@ -25,6 +25,16 @@ def main():
             for kind in ['pb_migrations', 'pb_hooks']:
                 for source in (shared / kind).glob('*.js'):
                     shutil.copyfile(source, root / kind / source.name)
+        # Simulate an initialized edition from before year-ID registration.
+        (root / 'pb_migrations/1797422407a_legacy_registration.js').write_text("""
+            migrate((app) => {
+                const year = new Record(app.findCollectionByNameOrId('years'));
+                year.set('id', '2028'); year.set('draft', true); app.save(year);
+                const edition = new Record(app.findCollectionByNameOrId('annuel_editions'));
+                edition.set('year', '2028'); edition.set('registration_token', 'l'.repeat(64));
+                edition.set('registration_open', false); edition.set('roadmap', ['edition']); app.save(edition);
+            });
+        """)
         # Minimal editor fixture; production supplies this through the CMS bundle.
         (root / 'pb_migrations/0000000001_test_editors.js').write_text('''
             migrate((app) => app.save(new Collection({
@@ -59,6 +69,10 @@ def main():
                                   ' WHERE year = ? AND draft = false', ['2026']).fetchall()
                 assert any(index in row[3] for row in plan), plan
             print('PASS loading indexes exist and serve published year queries')
+            edition_columns = {row[1] for row in db.execute('PRAGMA table_info(annuel_editions)')}
+            assert 'registration_token' not in edition_columns
+            assert db.execute('SELECT registration_open FROM annuel_editions WHERE year="2028"').fetchone() == (0,)
+
             for name in ['projects', 'students']:
                 columns = [row[1] for row in db.execute('PRAGMA table_info(_slug_test_' + name + ')')]
                 current_columns = {row[1] for row in db.execute('PRAGMA table_info(' + name + ')')}
