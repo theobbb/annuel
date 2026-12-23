@@ -71,7 +71,10 @@ test('student descriptions reflect the visible portfolio, not the retired biogra
 		},
 		'https://api.example.com'
 	);
-	assert.match(seo.description, /Émilie d’Amore/);
+	assert.equal(
+		seo.description,
+		'Émilie d’Amore est finissant.e de l’École de design de l’UQAM, promotion 2026. Découvrez ses projets.'
+	);
 	assert.doesNotMatch(seo.description, /Unused/);
 	assert.equal(seo.structured_data['@graph'][1]['@type'], 'ProfilePage');
 	assert.match(seo.image_alt, /Portrait/);
@@ -105,4 +108,45 @@ test('out-of-range collection pages canonicalize to their actual clamped page', 
 	const seo = page_seo(url('/2026/projets?page=999'), { year, projects: [{ id: 'p' }] }, '');
 	assert.equal(seo.canonical, `${SITE_ORIGIN}/2026/projets`);
 	assert.doesNotMatch(seo.title, /Page 999/);
+});
+
+test('every public page has a distinct French title and description without needing biographies', () => {
+	const paths = [
+		'/2026',
+		'/2026/projets',
+		'/2026/finissant-es',
+		'/2026/programmes',
+		'/archives',
+		'/credits'
+	];
+	const metadata = paths.map((path) =>
+		page_seo(url(path), path.startsWith('/2026') ? { year } : {}, 'https://api.example.com')
+	);
+	assert.equal(new Set(metadata.map((seo) => seo.title)).size, paths.length);
+	assert.equal(new Set(metadata.map((seo) => seo.description)).size, paths.length);
+	for (const seo of metadata) {
+		assert.ok(seo.title.trim());
+		assert.ok(seo.description.trim());
+		assert.ok(seo.description.length <= 170);
+		assert.doesNotMatch(seo.title + seo.description, /undefined|<[^>]*>/);
+	}
+});
+
+test('project and student metadata have complete fallbacks when descriptions or images are absent', () => {
+	const project_seo = page_seo(
+		url('/2026/projets/ecole'),
+		{ year, project: { id: 'p', name: 'École' } },
+		'https://api.example.com'
+	);
+	assert.equal(
+		project_seo.description,
+		'École, un projet présenté à l’Annuel de design 2026 de l’École de design de l’UQAM.'
+	);
+	const student_seo = page_seo(
+		url('/2026/finissant-es/emilie'),
+		{ student: { id: 's', year: '2026', first_name: 'Émilie', last_name: 'd’Amore' } },
+		'https://api.example.com'
+	);
+	assert.equal(student_seo.title, 'Émilie d’Amore — Annuel de design 2026');
+	assert.match(student_seo.description, /promotion 2026/);
 });

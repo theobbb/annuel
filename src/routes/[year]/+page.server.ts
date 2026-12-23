@@ -16,10 +16,14 @@ export async function load({ params, locals }) {
 				sort: 'last_name',
 				fields: 'id,slug,first_name,last_name'
 			}),
-			public_data('sponsors', () =>
+			public_data('sponsors:' + year, () =>
 				pocketbase
 					.collection('sponsors')
-					.getFullList<SponsorsRecord>({ sort: 'sort_order', fields: 'id,name,size,logo,url' })
+					.getFullList<SponsorsRecord>({
+						filter: pocketbase.filter('year = {:year}', { year }),
+						sort: 'sort_order',
+						fields: 'id,name,size,logo,url'
+					})
 			)
 		]);
 		return { projects, students, sponsors };

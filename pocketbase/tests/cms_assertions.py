@@ -1,6 +1,7 @@
 """Optional HTTP smoke tests of the built shared CMS against disposable PocketBase."""
 from html.parser import HTMLParser
 import http.cookiejar
+import re
 
 class Controls(HTMLParser):
     def __init__(self, html):
@@ -62,6 +63,15 @@ with logpath.open('w') as log:
                 status, html, final_url = e.code, e.read().decode(), e.url
             assert status == expected, (status, path, html[:500], logpath.read_text()[-2500:])
             return html, final_url
+        # Shared video endpoints reject anonymous access before contacting Mux.
+        page('/api/mux', {}, expected=401)
+        page('/api/mux/unknown', expected=401)
+        req = urllib.request.Request(cms_base + '/api/mux', data=b'{}', method='DELETE', headers={'Host': cms_host, 'Origin': cms_origin, 'Content-Type': 'application/json'})
+        try:
+            browser.open(req, timeout=5)
+            raise AssertionError('Anonymous video deletion was accepted')
+        except urllib.error.HTTPError as cause:
+            assert cause.code == 401, cause.code
         call('/api/annuel/editions', {'year': '2033'}, token, expected=201)
         prepare_registration('2033')
         invite = call('/api/annuel/editions/2033', token=token)['edition']['token']
@@ -98,6 +108,15 @@ with logpath.open('w') as log:
         assert controls.named('first_name')[0]['value'] == 'Browser'
         assert not controls.named('headshot') and not controls.named('pronouns') and not controls.named('description')
         assert 'Programme' in html and 'Sélectionner' in html
+        assert any(button.get('type') == 'submit' and button.get('form') == 'student-profile-form' for button in Controls(html).buttons)
+        assert any('student-profile-form' in header and 'Prévisualiser' in header for header in re.findall(r'<header\b[^>]*>(.*?)</header>', html, re.S))
+        links = Controls(html).links
+        assert sum(link.get('href') == '/public/2033/student/profile' for link in links) == 1
+        assert sum(link.get('href') == '/public/2033/student' for link in links) == 1
+        assert not any(link.get('href') == '/settings/profile' for link in links)
+        footer = re.search(r'<footer\b[^>]*>(.*?)</footer>', html, re.S).group(1)
+        assert 'browser@example.invalid' in footer and 'Déconnexion' in footer
+
         assert not controls.named('social_name')
         assert 'Ajouter un lien' in html and 'réordonner' in html
         assert any(button.get('type') == 'submit' for button in controls.buttons)
@@ -108,6 +127,7 @@ with logpath.open('w') as log:
         assert 'grid-cols-5' in html and 'project-background' in html
         assert controls.named('session_year')[0]['type'] == 'number'
         assert controls.named('session_term')[0]['type'] == 'hidden'
+        assert not controls.named('foreground_white')
         assert controls.named('description')[0]['type'] == 'hidden'
         html, _ = page('/public/2033/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
         assert 'Fiche enregistrée' in html
@@ -123,6 +143,11 @@ with logpath.open('w') as log:
         assert 'Projet enregistré' in html and '/projects/new' not in final, (final, html[:500])
         project_path = urllib.parse.urlparse(final).path
         assert project_path.startswith('/public/2033/student/projects/')
+        assert any(button.get('type') == 'submit' and button.get('form') == 'student-project-form' for button in Controls(html).buttons)
+        assert any('student-project-form' in header and 'Prévisualiser' in header for header in re.findall(r'<header\b[^>]*>(.*?)</header>', html, re.S))
+        assert 'Sélection du projet' in html and 'Mes projets' in html
+        assert any(link.get('href') == project_path and link.get('aria-current') == 'page' for link in Controls(html).links)
+
         page('/public/2032/student/profile', expected=403)
         for bad_year, bad_term in [('202', '0'), ('20277', '0'), ('2021.5', '1'), ('2021', '3'), ('2021', 'Automne')]:
             page(project_path + '?/save', {'name': 'Invalid session', 'session_year': bad_year, 'session_term': bad_term}, expected=400)
@@ -152,6 +177,16 @@ with logpath.open('w') as log:
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
         assert len(saved['files']) == 2
         assert saved['session'] == '27.2' and saved['description'].replace('\r\n', '\n') == '# Header\n\n**Direct record**', (saved['session'], saved['description'])
+        for background, foreground_white in [('#000000', True), ('#ffffff', False)]:
+            page(project_path + '?/save', {'name': 'Browser project', 'description': '# Header\n\n**Direct record**', 'session_year': '2027', 'session_term': '2', 'background': background, 'foreground_white': 'on' if not foreground_white else ''})
+            contrast_saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
+            assert contrast_saved['background'] == background
+            assert contrast_saved['foreground_white'] is foreground_white
+        for invalid_color in ['red; color: white', '" onmouseover="bad', '</style><script>bad</script>']:
+            invalid = call('/api/collections/projects/records/' + project_id, {'background': invalid_color}, browser_token, 'PATCH', 400)
+            assert 'background' in invalid['data']
+        invalid = call('/api/collections/years/records/2033', {'accent_color': '</style><script>bad</script>'}, token, 'PATCH', 400)
+        assert 'accent_color' in invalid['data']
         before_files = saved['files']
         upload(project_path + '?/save', [('name', 'Browser project'), ('files', json.dumps(list(reversed(before_files)))), ('meta_files', '[{"caption":"Second","col_start":3,"col_span":3},{"caption":"First","col_start":1,"col_span":2},{"caption":"","col_start":2,"col_span":3}]')], [('files', 'three.png')])
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
@@ -163,7 +198,26 @@ with logpath.open('w') as log:
         assert 'grid-cols-5' in html
         assert Controls(html).named('session_year')[0]['value'] == '2027'
         assert Controls(html).named('session_term')[0]['value'] == '2'
+        # Personal ordering includes a project created by a different student.
+        main_account = call('/api/collections/student_accounts/auth-refresh', {}, browser_token)['record']
+        main_profile = call('/api/collections/students/records?' + urllib.parse.urlencode({'filter': 'owner="' + main_account['id'] + '"'}), token=browser_token)['items'][0]
+        call('/api/annuel/register', {'token': '2033', 'email': 'sort-other@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888'}, expected=204)
+        other_auth = call('/api/collections/student_accounts/auth-with-password', {'identity': 'sort-other@example.invalid', 'password': 'eight888'})
+        other_profile_id = call('/api/annuel/claim', {'create_missing': True, 'first_name': 'Other', 'last_name': 'Creator'}, other_auth['token'])['id']
+        shared_project = call('/api/collections/projects/records', {'name': 'Credited project', 'year': '2033', 'students': [main_profile['id'], other_profile_id], 'session': '27.0'}, other_auth['token'])
+        other_sort = call('/api/collections/students/records/' + other_profile_id, token=other_auth['token'])['sort_projects']
+        call('/api/collections/students/records/' + main_profile['id'], {'sort_projects': [shared_project['id'], project_id]}, browser_token, 'PATCH')
+        html, _ = page('/public/2033/student')
+        visible_projects = [link['href'].split('/')[-1] for link in Controls(html).links if link.get('href') in [project_path, '/public/2033/student/projects/' + shared_project['id']]]
+        assert visible_projects == [shared_project['id'], project_id], visible_projects
+        assert call('/api/collections/projects/records/' + shared_project['id'], token=other_auth['token'])['owner'] == other_auth['record']['id']
+        assert call('/api/collections/students/records/' + other_profile_id, token=other_auth['token'])['sort_projects'] == other_sort
+        html, _ = page('/public/2033/student/projects/' + shared_project['id'])
+        assert not any(button.get('form') == 'student-project-form' for button in Controls(html).buttons)
+        call('/api/collections/students/records/' + other_profile_id, {'sort_projects': [project_id]}, browser_token, 'PATCH', expected=404)
         upload('/public/2033/student/profile?/save', [('first_name', 'BrowserUpdated'), ('last_name', 'Student')], [('headshot', 'portrait.png')])
+        assert call('/api/collections/students/records/' + main_profile['id'], token=browser_token)['sort_projects'] == [shared_project['id'], project_id]
+
         browser_profile = call('/api/collections/students/records?' + urllib.parse.urlencode({'filter': 'owner="' + call('/api/collections/student_accounts/auth-refresh', {}, browser_token)['record']['id'] + '"'}), token=browser_token)['items'][0]
         assert not browser_profile['headshot']
         html, _ = page('/public/2033/student')

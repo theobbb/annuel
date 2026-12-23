@@ -52,6 +52,19 @@ with (website / '.svelte-kit/preview-test-server.log').open('w') as log:
     process = subprocess.Popen(['node', 'build/index.js'], cwd=website, env=env, stdout=log, stderr=log)
     try:
         wait_ready(process, port)
+        # Year-specific sponsor lists must stay isolated, including preview caches.
+        for year in ['2026', '2027']:
+            boundary = 'annuel-sponsor-test'
+            body = b''
+            for name, value in [('name', 'SponsorOnly' + year), ('year', year)]:
+                body += f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+            body += f'--{boundary}\r\nContent-Disposition: form-data; name="logo"; filename="logo.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + portrait_png + f'\r\n--{boundary}--\r\n'.encode()
+            with urllib.request.urlopen(urllib.request.Request(BASE + '/api/collections/sponsors/records', data=body, headers={'Authorization': token, 'Content-Type': 'multipart/form-data; boundary=' + boundary})) as response:
+                assert response.status == 200
+        for year in ['2026', '2027', '2026']:
+            body, _ = request('/' + year, 'annuel.3xw.ca')
+            assert 'SponsorOnly' + year in body
+            assert 'SponsorOnly' + ('2027' if year == '2026' else '2026') not in body
         # Warm published caches first, then preview, then published again.
         for hostname, preview in [('annuel-design.uqam.ca', False), ('annuel.3xw.ca', True), ('annuel-design.uqam.ca', False)]:
             body, headers = request('/2026/finissant-es', hostname)

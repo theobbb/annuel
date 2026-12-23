@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { safe_color } from '$lib/utils/safe-color';
 	import { page } from '$app/state';
 	import Student from '$lib/ui/components/student.svelte';
 	import File, { seed_meta_file } from './file.svelte';
@@ -69,7 +70,10 @@
 
 	$effect(() => {
 		if (project.background) {
-			document.documentElement.style.setProperty('--color-background', project.background);
+			document.documentElement.style.setProperty(
+				'--color-background',
+				safe_color(project.background)
+			);
 		} else {
 			clear_background();
 		}
@@ -209,7 +213,19 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key === 'ArrowRight' && next_slug) {
+		if (
+			e.key === 'ArrowRight' &&
+			next_slug &&
+			!e.defaultPrevented &&
+			!page.state.lightboxOpened &&
+			!page.url.searchParams.has('media') &&
+			!(
+				e.target instanceof Element &&
+				e.target.closest(
+					'a, button, input, textarea, select, video, audio, [contenteditable], [role="dialog"]'
+				)
+			)
+		) {
 			goto(`/${page.params.year}/projets/${next_slug}`);
 		}
 	}}

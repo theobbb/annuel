@@ -1,3 +1,4 @@
+import { safe_color, escape_attribute } from '$lib/utils/safe-color';
 import { pocketbase } from '$lib/pocketbase';
 import { preview_client } from '$lib/server/preview';
 import { is_preview, preview_hostname } from '$lib/preview';
@@ -28,11 +29,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => {
-			const background = event.locals.background;
+			const background = safe_color(event.locals.background);
 			if (!background) return html;
 			return html.replace(
 				'<html',
-				`<html style="--color-background: ${background}" class="${event.locals.foreground_white ? 'foreground-white' : ''}"`
+				`<html style="--color-background: ${escape_attribute(background)}" class="${event.locals.foreground_white ? 'foreground-white' : ''}"`
 			);
 		}
 	});

@@ -12,6 +12,7 @@
 	import { init_search } from '$lib/store/search-context.svelte';
 	import SearchDrawer from '$lib/ui/components/search/search-drawer.svelte';
 	import YearArchive from '$lib/ui/components/year-archive.svelte';
+	import { asset } from '$app/paths';
 
 	const { data, children } = $props();
 
@@ -20,6 +21,11 @@
 	$effect(() => search.sync(page.state, page.url));
 </script>
 
+<svelte:head>
+	<link rel="icon" href={asset('/favicon-32x32.png')} type="image/png" sizes="32x32" />
+	<link rel="icon" href={asset('/favicon.svg')} type="image/svg+xml" sizes="any" />
+	<link rel="apple-touch-icon" href={asset('/apple-touch-icon.png')} />
+</svelte:head>
 <Seo />
 {#if data.preview_banner}
 	<aside

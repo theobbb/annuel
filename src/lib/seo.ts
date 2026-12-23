@@ -61,7 +61,7 @@ export type PageContent = {
 };
 
 export function page_seo(url: URL, data: PageContent, files_origin: string, status = 200) {
-	const year = data.year?.id;
+	const year = data.year?.id || data.student?.year || data.project?.year;
 	// Match the collection's existing clamped pagination and its two page sizes.
 	const total_pages =
 		/\/projets$/.test(url.pathname) && data.projects
@@ -72,7 +72,9 @@ export function page_seo(url: URL, data: PageContent, files_origin: string, stat
 			: Infinity;
 	const canonical = canonical_url(url, total_pages);
 	let title = year ? `${SITE_NAME} ${year}` : SITE_NAME;
-	let description = introduction;
+	let description = year
+		? `Découvrez les projets et les finissant.es de l’École de design de l’UQAM à l’Annuel de design ${year}, l’exposition de la relève en design.`
+		: introduction;
 	files_origin = files_origin.replace(/\/$/, '');
 	let image = data.year?.poster
 		? `${files_origin}/api/files/years/${year}/${encodeURIComponent(data.year.poster)}?thumb=1200x0`
@@ -91,7 +93,9 @@ export function page_seo(url: URL, data: PageContent, files_origin: string, stat
 		const authors = (project.expand?.students ?? []).map(person);
 		description =
 			plain_text(project.description) ||
-			`${project.name}, un projet de ${authors.map((author) => author.name).join(', ')} — Annuel de design ${year}, UQAM.`;
+			(authors.length
+				? `${project.name}, un projet de ${authors.map((author) => author.name).join(', ')} — Annuel de design ${year}, UQAM.`
+				: `${project.name}, un projet présenté à l’Annuel de design ${year} de l’École de design de l’UQAM.`);
 		const file =
 			project.thumbnail ||
 			project.files?.find(
@@ -116,7 +120,7 @@ export function page_seo(url: URL, data: PageContent, files_origin: string, stat
 		const student = data.student;
 		const name = person(student).name;
 		title = `${name} — Annuel de design ${year}`;
-		description = `Découvrez les projets de ${name}, finissant.e de l’École de design de l’UQAM — Annuel de design ${year}.`;
+		description = `${name} est finissant.e de l’École de design de l’UQAM, promotion ${year}. Découvrez ses projets.`;
 		if (student.headshot) {
 			image = `${files_origin}/api/files/students/${student.id}/${encodeURIComponent(student.headshot)}?thumb=1200x0`;
 			image_alt = `Portrait de ${name}`;
@@ -140,7 +144,12 @@ export function page_seo(url: URL, data: PageContent, files_origin: string, stat
 					? 'Finissant.es'
 					: 'Programmes';
 		title = `${label} — Annuel de design ${year}`;
-		description = `${label} de l’École de design de l’UQAM — Annuel de design ${year}.`;
+		description =
+			section === 'projets'
+				? `Explorez les projets des finissant.es de l’École de design de l’UQAM présentés à l’Annuel de design ${year}.`
+				: section === 'finissant-es'
+					? `Découvrez les finissant.es de l’École de design de l’UQAM, promotion ${year}, leurs portfolios et leurs projets à l’Annuel de design.`
+					: `Découvrez les programmes de l’École de design de l’UQAM et les projets de leurs finissant.es à l’Annuel de design ${year}.`;
 		const number = Number(new URL(canonical).searchParams.get('page'));
 		if (section === 'projets' && Number.isSafeInteger(number) && number > 1)
 			title += ` — Page ${number}`;
