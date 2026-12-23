@@ -63,6 +63,7 @@ with logpath.open('w') as log:
             assert status == expected, (status, path, html[:500], logpath.read_text()[-2500:])
             return html, final_url
         call('/api/annuel/editions', {'year': '2033'}, token, expected=201)
+        prepare_registration('2033')
         invite = call('/api/annuel/editions/2033', token=token)['edition']['token']
         html, final = page('/public/2033/student')
         assert '/public/2033/login' in final
@@ -75,7 +76,13 @@ with logpath.open('w') as log:
         _, final = page('/public/2033/student')
         assert final.endswith('/public/2033/login')
         html, final = page('/public/2033/register', {'token': invite, 'email': 'browser@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888', 'first_name': 'Browser', 'last_name': 'Student'})
-        assert 'Mes projets' in html and final.endswith('/public/2033/student'), final
+        assert 'Lier mon compte' in html and final.endswith('/public/2033/student/claim'), final
+        html, final = page('/public/2033/student/profile')
+        assert final.endswith('/student/claim')
+        page('/public/2033/student/projects/new?/save', {'name': 'Before claiming'})
+        assert not call('/api/collections/projects/records?' + urllib.parse.urlencode({'filter': 'name="Before claiming"'}), token=token)['items']
+        html, final = page('/public/2033/student/claim', {'create_missing': 'true', 'first_name': 'Browser', 'last_name': 'Student'})
+        assert final.endswith('/student/profile'), final
         assert any(c.name == 'pb_student' for c in jar)
         # Registration's session grants access immediately; ordinary login still
         # works after signing out.
@@ -199,10 +206,13 @@ with logpath.open('w') as log:
         html, final = page('/data')
         assert final.endswith('/data/2033'), final
         print('PASS persistent four-link navigation, selected-year configuration, year-prefixed reference views, and legacy redirects')
+        html, _ = page('/data/2033/students/import')
+        assert 'Importer les portraits' in html and 'ZIP' in html and 'regex' in html
+        assert any(field.get('type') == 'file' and 'multiple' in field for field in Controls(html).inputs)
         html, _ = page('/data/2033/preparation')
         assert 'Préparer l’Annuel 2033' in html and invite in html
         controls = Controls(html)
-        assert {field['value'] for field in controls.named('roadmap')} == {'edition', 'registration', 'profiles', 'team', 'review'}
+        assert {field['value'] for field in controls.named('roadmap')} == {'edition', 'portraits', 'registration', 'profiles', 'team', 'review'}
         assert 'checked' in controls.named('registration_open')[0]
         assert controls.named('registration_open')[0]['type'] == 'checkbox'
         page('/data/2033/years')
@@ -215,6 +225,16 @@ with logpath.open('w') as log:
         html, final = page('/public/2033/student')
         assert final.endswith('/public/2033/login')
         page('/data/2033/preparation')
+        # The other onboarding path claims the imported record instead of creating a duplicate.
+        prepare_registration('2033')
+        imported_profile = call('/api/collections/students/records?' + urllib.parse.urlencode({'filter': 'year="2033" && owner=""'}), token=token)['items'][0]
+        _, final = page('/public/2033/register', {'email': 'browser-claim@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888'})
+        assert final.endswith('/student/claim')
+        html, final = page('/public/2033/student/claim', {'student_id': imported_profile['id']})
+        assert final.endswith('/student/profile')
+        claimed_profile = call('/api/collections/students/records/' + imported_profile['id'], token=token)
+        assert claimed_profile['owner'] and claimed_profile['headshot'] == imported_profile['headshot']
+        page('/public/2033/student?/logout', {})
         # Editor invitation acceptance delegates password/email validation to
         # the shared auth fields and keeps failed invitations reusable.
         invalid_email = call('/api/cms/editors/invite', {'email': 'not-an-email'}, token, expected=400)

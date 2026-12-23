@@ -56,6 +56,12 @@
 - Public website preview is enabled only for `annuel.3xw.ca` or development.
   Keep PocketBase preview credentials server-only, preview reads out of public
   caches, preview responses non-indexable, and the official domain published-only.
+- Student registration creates credentials only. Onboarding claims an unowned
+  profile or creates a missing profile through the transactional claim endpoint.
+  Preserve portrait/record IDs and project credits. Never recreate profiles on
+  signup or allow students to reassign claims or upload their portraits.
+- Portrait imports are reviewed, transactional, and available for every year.
+  Registration opens only after a successful import; keep publication separate.
 - Keep released migrations immutable. Add a new migration for schema or rule
   changes. Preserve existing record IDs, slugs, relations, and uploaded filenames.
 - Never seed real credentials, print secrets, or mutate the live database for

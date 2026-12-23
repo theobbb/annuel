@@ -76,7 +76,7 @@ routerAdd(
 			app.save(year);
 			const setup = new Record(app.findCollectionByNameOrId('annuel_editions'));
 			setup.set('year', body.year);
-			setup.set('registration_open', true);
+			setup.set('registration_open', false);
 			setup.set('roadmap', []);
 			app.save(setup);
 		});
@@ -96,6 +96,7 @@ routerAdd(
 		return e.json(200, {
 			edition: {
 				registration_open: setup.getBool('registration_open'),
+				students_imported: setup.getBool('students_imported'),
 				token: setup.getString('year'),
 				roadmap: setup.get('roadmap')
 			}
@@ -115,6 +116,8 @@ routerAdd(
 		e.app.runInTransaction((app) => {
 			const setup = helper.edition(app, e.request.pathValue('year'));
 			if (!setup) throw new NotFoundError();
+			if (body.registration_open && !setup.getBool('students_imported'))
+				throw new BadRequestError('Importez les portraits avant d’ouvrir les inscriptions.');
 			setup.set('registration_open', body.registration_open);
 			setup.set(
 				'roadmap',
@@ -135,9 +138,7 @@ routerAdd('POST', '/api/annuel/register', (e) => {
 		token: '',
 		email: '',
 		password: '',
-		passwordConfirm: '',
-		first_name: '',
-		last_name: ''
+		passwordConfirm: ''
 	});
 	e.bindBody(body);
 	if (!/^[0-9]{4}$/.test(body.token) || body.password !== body.passwordConfirm) {
@@ -148,7 +149,7 @@ routerAdd('POST', '/api/annuel/register', (e) => {
 	e.app.runInTransaction((app) => {
 		const setup = app.findRecordsByFilter(
 			'annuel_editions',
-			'year = {:token} && registration_open = true',
+			'year = {:token} && registration_open = true && students_imported = true',
 			'',
 			1,
 			0,
@@ -160,14 +161,6 @@ routerAdd('POST', '/api/annuel/register', (e) => {
 		account.setPassword(body.password);
 		account.set('year', setup.getString('year'));
 		app.save(account);
-		const profile = new Record(app.findCollectionByNameOrId('students'));
-		profile.set('owner', account.id);
-		profile.set('year', setup.getString('year'));
-		profile.set('first_name', body.first_name.trim());
-		profile.set('last_name', body.last_name.trim());
-		profile.set('draft', false);
-		profile.set('is_latest', true);
-		app.save(profile);
 	});
 	return e.noContent(204);
 });

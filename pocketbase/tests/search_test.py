@@ -107,6 +107,7 @@ def main():
                 os.environ['ANNUEL_SEARCH_TEST_URL'] = origin
                 search_state = runpy.run_path(str(tenant / 'tests/search_assertions.py'), run_name='__main__')
                 runpy.run_path(str(tenant / 'tests/slug_assertions.py'), init_globals=search_state, run_name='__main__')
+                search_state.update(runpy.run_path(str(tenant / 'tests/import_assertions.py'), init_globals=search_state, run_name='__main__'))
                 runpy.run_path(str(tenant / 'tests/accounts_assertions.py'), init_globals=search_state, run_name='__main__')
                 runpy.run_path(str(tenant / 'tests/preview_assertions.py'), init_globals=search_state, run_name='__main__')
                 if os.environ.get('ANNUEL_WEBSITE_TEST') == '1':

@@ -179,7 +179,7 @@ Dashboard if it does not already exist. Verified editors retain full content CRU
 across every year; they do not need a legacy `role` value.
 
 From the year-management page linked by the year selector in `/data`, initialize a **new** year. The transaction creates an unpublished
-`years` record and a private `annuel_editions` record. Existing/archived years cannot be enrolled in this workflow. Creation
+`years` record and a private `annuel_editions` record. Portrait imports are also available for existing and published years. Creation
 opens `/data/{year}/preparation`: a saved, independent checklist for edition visuals,
 registration, profiles/projects, the team/partners, and review. Publication is
 controlled in the year's configuration. Programme and role reference data stay
@@ -200,13 +200,21 @@ this corrective migration and the updated registration hook together; existing
 accounts are unchanged. Editor policy is maintained separately by the shared
 CMS bundle (editor password minimum migration `1794902400`).
 
-Registration atomically creates an unverified `student_accounts` email/password
-auth record and one owned `students` profile. No email verification, device
-restriction, or manual approval is required. One email identifies one account;
-the database enforces one profile per account. The CMS signs students in
-immediately after registration and opens `/public/{year}/student`; no second login form
-is required. The profile's public contact email
-is separate from the private login email. No previous-year users are migrated.
+Registration creates an unverified `student_accounts` email/password auth record,
+then signs the student in at `/public/{year}/student/claim`. No profile is created
+at signup. Students first claim one unclaimed, direct profile from their year or
+create a missing profile without a portrait. Claiming runs in a transaction,
+preserves IDs, portraits and existing project credits, and cannot be repeated by
+that account. A claimed record cannot be claimed by another account. Student
+profile creation/deletion through the generic records API is editor-only; admins
+can correct claims. Students cannot access CMS editing or upload routes before
+onboarding is complete. Registration closing does not block existing accounts
+from completing onboarding or signing in.
+
+No email verification, device restriction, or manual approval is required. One
+email identifies one account; the database enforces one profile per account. The
+profile's public contact email is separate from the private login email. No legacy
+user credentials are migrated.
 
 Students edit `/public/{year}/student/profile` and create/edit/delete their own projects
 under `/public/{year}/student`. Students credited on another person's project see it
@@ -214,8 +222,7 @@ marked **lecture seule**. PocketBase rules and request hooks enforce ownership,
 fixed account/year relations, same-year credits, and direct records; these are
 not UI-only permissions. The creator remains credited. Anonymous readers see
 only non-draft records in published years. Students can keep editing after launch.
-Deleting a profile remains subject to PocketBase's required project relationships;
-remove the relevant project credits/projects first if deletion is rejected.
+Only admins delete student profiles or reassign their owners.
 
 Student project descriptions use the shared Markdown editor. The session controls
 accept a four-digit year and Automne/Hiver/Été; the CMS validates these and stores
@@ -301,3 +308,31 @@ and search follow the same preview visibility. Legacy draft records remain hidde
 The preview hostname is intentionally public; the credential limits direct API
 access to unpublished content to the website server. See the root README for
 hostname, cache and indexing behavior and the optional website integration suite.
+
+## Portrait import and onboarding
+
+Deploy `1797422410_annuel_student_imports.js`, `annuel-student-imports.pb.js`,
+`annuel-student-imports.js`, and the updated `annuel-accounts.pb.js` together before
+CMS. The migration closes new registrations until an import is completed;
+existing profiles, accounts, credits, portraits and publication states are kept.
+New editions start with registration closed. `students_imported` records a
+successful import and cannot be checked off manually through the preparation API.
+
+Admins use `/data/{year}/students/import`, linked from Students and Preparation,
+for every year, including published years. Multiple images and ZIP archives can
+be mixed. The browser extracts images, ignores hidden/macOS metadata, and proposes
+names using an optional exclusion regex, a separator (blank means whitespace),
+and name order. The next screen previews each photo with editable names. Existing
+or repeated names require an explicit choice: attach to an existing profile or
+create a distinct namesake. Attaching only changes the portrait, preserving all
+other data. The server rechecks duplicates, target years and permissions before
+saving the whole batch in a transaction. PocketBase validates names and files.
+
+The UI accepts up to 1000 photos / 400 MiB of extracted images; the upload endpoint
+permits 512 MiB including multipart overhead. Configure the PocketBase reverse
+proxy for the intended batch size. Successful imports create unclaimed direct
+profiles or attach portraits, mark the edition ready, and keep publication and
+registration switches unchanged. Importing a legacy year creates its private
+edition settings with registration closed. Admins can then enable registration.
+Unclaimed profiles remain creditable and appear publicly when their year is
+published; neither an account nor a claim is required for public display.
