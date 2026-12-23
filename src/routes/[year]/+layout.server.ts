@@ -1,7 +1,6 @@
 import { member_roles_by_student } from '$lib/utils/member-roles';
 import { public_data } from '$lib/server/catalog';
 import { error } from '@sveltejs/kit';
-import { pocketbase } from '$lib/pocketbase';
 import type {
 	ProjectsRecord,
 	StudentsRecord,
@@ -10,7 +9,8 @@ import type {
 } from '$lib/pocketbase.types';
 import type { ProgramStatsRecord } from '$lib/pocketbase.types';
 
-export async function load({ parent, params }) {
+export async function load({ parent, params, locals }) {
+	const { pocketbase, preview } = locals;
 	const { years } = await parent();
 	const year = years.find((y) => y.id == params.year);
 	if (!year) error(404, 'Édition introuvable');
@@ -37,7 +37,8 @@ export async function load({ parent, params }) {
 					.collection('members')
 					.getFullList<MembersRecord & { expand?: { role?: MemberRolesRecord } }>({
 						filter: pocketbase.filter(
-							'year = {:year} && student != "" && student.draft = false && student.year.draft = false',
+							'year = {:year} && student != "" && student.draft = false' +
+								(preview ? '' : ' && student.year.draft = false'),
 							{ year: params.year }
 						),
 						expand: 'role',

@@ -282,3 +282,22 @@ Programme and co-creator pickers retain search and record previews. Project file
 keep drag-and-drop ordering and the five-column arrow/width controls with captions;
 file identity keeps layout and video metadata attached during reordering/removal.
 The project background and edition accent use the shared color picker.
+
+## Public website preview
+
+The public SvelteKit app treats `annuel.3xw.ca` and development as preview mode;
+`annuel-design.uqam.ca` keeps published-only access. Deploy migration
+`1797422409_annuel_preview_reads.js`, hook `annuel-preview.pb.js`, and the updated
+`annuel-search-v3.js` together. Set the same private `ANNUEL_PREVIEW_TOKEN` in
+PocketBase and the website runtime (and the website's local `.env` for dev).
+The Compose service forwards this variable; an empty value disables backend
+preview access. Never put it in public environment variables or browser code.
+
+The middleware strips externally supplied read markers and establishes a trusted
+marker only on GET requests carrying the configured credential. Collection rules
+grant that marker reads of years, direct students/projects, memberships, sponsors,
+and program stats. Existing write/account permissions are unchanged. Expansion
+and search follow the same preview visibility. Legacy draft records remain hidden.
+The preview hostname is intentionally public; the credential limits direct API
+access to unpublished content to the website server. See the root README for
+hostname, cache and indexing behavior and the optional website integration suite.

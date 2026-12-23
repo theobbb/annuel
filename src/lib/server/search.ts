@@ -1,3 +1,5 @@
+import { getRequestEvent } from '$app/server';
+import { env } from '$env/dynamic/private';
 import { PUBLIC_POCKETBASE_URL } from '$env/static/public';
 import { empty_search, type SearchParams, type SearchResponse } from '$lib/utils/search-state';
 import type { SearchResults } from '$lib/types/search';
@@ -19,6 +21,9 @@ export async function load_search(
 		if (value) endpoint.searchParams.set(key, String(value));
 	try {
 		const result = await fetcher(endpoint, {
+			headers: getRequestEvent().locals.preview
+				? { 'X-Annuel-Preview': env.ANNUEL_PREVIEW_TOKEN! }
+				: {},
 			signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])
 		});
 		if (result.status === 400)

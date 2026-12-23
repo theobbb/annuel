@@ -2,6 +2,7 @@
 const { normalize } = require(__hooks + '/annuel-search-v1.js');
 
 function search(event) {
+	const preview = event.requestInfo().headers['x_annuel_preview_read'] === '1';
 	const raw = event.request.url.query().get('q').trim();
 	if (raw.length > 200) throw new BadRequestError('La recherche est limitée à 200 caractères.');
 	const query = normalize(raw);
@@ -28,7 +29,7 @@ function search(event) {
 	const visibleStudent = `FROM json_each(p.students) linked
 		JOIN students s ON s.id = linked.value
 		JOIN years sy ON sy.id = s.year
-		WHERE s.draft = false AND sy.draft = false`;
+		WHERE s.draft = false${preview ? '' : ' AND sy.draft = false'}`;
 	const publicStudent = visibleStudent;
 	// Input is always bound. SQL fragments contain only these fixed identifiers.
 	function match(field, key, prefix) {
@@ -61,7 +62,7 @@ function search(event) {
 	});
 	// All words must match the title or the title plus one contributor. This
 	// prevents assembling a person's name from two unrelated contributors.
-	const where = `p.draft = false AND y.draft = false
+	const where = `p.draft = false${preview ? '' : ' AND y.draft = false'}
  ${year ? ' AND p.year = {:year}' : ''}
  AND (
 		(${titleMatches.join(' AND ')}) OR EXISTS (
@@ -100,7 +101,7 @@ function search(event) {
 		.bind(params)
 		.all(results);
 
-	const studentWhere = `s.draft = false AND sy.draft = false
+	const studentWhere = `s.draft = false${preview ? '' : ' AND sy.draft = false'}
   ${year ? ' AND s.year = {:year}' : ''}
   AND ${tokens.map((_, i) => match('s.search_name', 'token' + i, false)).join(' AND ')}`;
 	const studentFrom = 'FROM students s JOIN years sy ON sy.id = s.year';

@@ -1,11 +1,13 @@
-import { dev } from '$app/environment';
-import { pocketbase } from '$lib/pocketbase';
+import { getRequestEvent } from '$app/server';
 import type { ProjectsRecord, StudentsRecord } from '$lib/pocketbase.types';
 import { get_media_type } from '$lib/utils/media-type';
 import { create_public_cache } from './public-cache';
 
 // Keep CMS edits immediate during development; production public lists refresh in 30s.
-export const public_data = create_public_cache(dev ? 0 : 30_000);
+const cached_public_data = create_public_cache(30_000);
+export function public_data<T>(key: string, load: () => Promise<T>): Promise<T> {
+	return getRequestEvent().locals.preview ? load() : cached_public_data(key, load);
+}
 export const project_card_fields =
 	'id,slug,name,thumbnail,files,meta_files,students,year,expand.students.id,expand.students.slug,expand.students.first_name,expand.students.last_name,expand.students.program,expand.students.year';
 export type ProjectCard = ProjectsRecord & { expand: { students: StudentsRecord[] } };
@@ -25,6 +27,7 @@ export function compact_project<T extends ProjectsRecord>(project: T): T {
 }
 
 export function project_catalog(year: string) {
+	const { pocketbase } = getRequestEvent().locals;
 	return public_data('projects:' + year, async () => {
 		const projects = await pocketbase.collection('projects').getFullList<ProjectCard>({
 			filter: pocketbase.filter('year = {:year} && draft = false', { year }),
@@ -36,6 +39,7 @@ export function project_catalog(year: string) {
 }
 
 export function student_catalog(year: string) {
+	const { pocketbase } = getRequestEvent().locals;
 	return public_data('students:' + year, () =>
 		pocketbase.collection('students').getFullList<StudentsRecord>({
 			filter: pocketbase.filter('year = {:year} && draft = false', { year }),

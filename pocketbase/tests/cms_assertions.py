@@ -91,7 +91,8 @@ with logpath.open('w') as log:
         assert controls.named('first_name')[0]['value'] == 'Browser'
         assert not controls.named('headshot') and not controls.named('pronouns') and not controls.named('description')
         assert 'Programme' in html and 'Sélectionner' in html
-        assert len(controls.named('social_name')) == 3
+        assert not controls.named('social_name')
+        assert 'Ajouter un lien' in html and 'réordonner' in html
         assert any(button.get('type') == 'submit' for button in controls.buttons)
         html, _ = page('/public/2033/student/projects/new')
         controls = Controls(html)
@@ -103,6 +104,14 @@ with logpath.open('w') as log:
         assert controls.named('description')[0]['type'] == 'hidden'
         html, _ = page('/public/2033/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com']})
         assert 'Fiche enregistrée' in html
+        controls = Controls(html)
+        assert [field['value'] for field in controls.named('social_name')] == ['Portfolio']
+        assert [field['value'] for field in controls.named('social_url')] == ['https://example.com']
+        assert controls.named('social_name')[0]['type'] == 'hidden'
+        html, _ = page('/public/2033/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['GitHub', 'Portfolio'], 'social_url': ['https://github.com/example', 'https://example.com']})
+        assert [field['value'] for field in Controls(html).named('social_name')] == ['GitHub', 'Portfolio']
+        html, _ = page('/public/2033/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com/updated']})
+        assert [field['value'] for field in Controls(html).named('social_url')] == ['https://example.com/updated']
         html, final = page('/public/2033/student/projects/new?/save', {'name': 'Browser project', 'description': '# Header\n\n**Direct record**', 'session_year': '2021', 'session_term': '0'})
         assert 'Projet enregistré' in html and '/projects/new' not in final, (final, html[:500])
         project_path = urllib.parse.urlparse(final).path

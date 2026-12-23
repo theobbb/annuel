@@ -10,27 +10,24 @@ const xml = (value: string) =>
 		(char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[char]!
 	);
 
-export const GET: RequestHandler = async ({ setHeaders }) => {
+export const GET: RequestHandler = async ({ setHeaders, locals }) => {
+	if (locals.preview) return new Response(null, { status: 404 });
 	const body = await cached('sitemap', async () => {
 		// Use public API rules, with explicit publication filters; never an admin client.
 		const [years, projects, students] = await Promise.all([
 			pocketbase
 				.collection('years')
 				.getFullList({ filter: 'draft = false', fields: 'id', requestKey: null }),
-			pocketbase
-				.collection('projects')
-				.getFullList({
-					filter: 'draft = false && year.draft = false',
-					fields: 'id,slug,year',
-					requestKey: null
-				}),
-			pocketbase
-				.collection('students')
-				.getFullList({
-					filter: 'draft = false && year.draft = false',
-					fields: 'id,slug,year',
-					requestKey: null
-				})
+			pocketbase.collection('projects').getFullList({
+				filter: 'draft = false && year.draft = false',
+				fields: 'id,slug,year',
+				requestKey: null
+			}),
+			pocketbase.collection('students').getFullList({
+				filter: 'draft = false && year.draft = false',
+				fields: 'id,slug,year',
+				requestKey: null
+			})
 		]);
 		const published = new Set(years.map((year) => year.id));
 		const paths = ['/archives', '/credits'];

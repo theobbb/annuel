@@ -13,6 +13,7 @@
 
 ## UI, TypeScript, and Tailwind
 
+- Always use **`snake_case`** for names you define in code.
 - Always reuse available library UI components whenever possible. In the CMS,
   import controls from `@repo/ui/*` and behavior from `@repo/core/*`; inspect
   existing components/examples before creating new widgets. Follow the monorepo's
@@ -52,6 +53,9 @@
 - Enforce ownership and year restrictions in PocketBase rules/hooks, not only in
   UI controls. Student records are edited directly; do not reintroduce anonymous
   submissions, copied drafts, or manual approval/merge workflows.
+- Public website preview is enabled only for `annuel.3xw.ca` or development.
+  Keep PocketBase preview credentials server-only, preview reads out of public
+  caches, preview responses non-indexable, and the official domain published-only.
 - Keep released migrations immutable. Add a new migration for schema or rule
   changes. Preserve existing record IDs, slugs, relations, and uploaded filenames.
 - Never seed real credentials, print secrets, or mutate the live database for

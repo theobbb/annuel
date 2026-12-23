@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { ClientResponseError, type RecordListOptions } from 'pocketbase';
-import { pocketbase } from '$lib/pocketbase';
+import { getRequestEvent } from '$app/server';
 
 export async function route_record<T extends { id: string; slug?: string }>(
 	collection: 'projects' | 'students',
@@ -9,6 +9,7 @@ export async function route_record<T extends { id: string; slug?: string }>(
 	url: URL,
 	options: RecordListOptions
 ): Promise<T> {
+	const { pocketbase } = getRequestEvent().locals;
 	let record: T;
 	try {
 		record = await pocketbase

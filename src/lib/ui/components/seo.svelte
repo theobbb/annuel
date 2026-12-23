@@ -18,7 +18,11 @@
 	<link rel="canonical" href={seo.canonical} />
 	<meta
 		name="robots"
-		content={seo.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}
+		content={page.data.preview
+			? 'noindex, nofollow'
+			: seo.noindex
+				? 'noindex, follow'
+				: 'index, follow, max-image-preview:large'}
 	/>
 	<meta property="og:site_name" content={SITE_NAME} />
 	<meta property="og:type" content="website" />
@@ -35,7 +39,7 @@
 		<meta name="twitter:image" content={seo.image} />
 		<meta name="twitter:image:alt" content={seo.image_alt} />
 	{/if}
-	{#if seo.structured_data}
+	{#if !page.data.preview && seo.structured_data}
 		{@html `<script type="application/ld+json">${json_ld(seo.structured_data)}</script>`}
 	{/if}
 </svelte:head>

@@ -92,7 +92,7 @@ def main():
         origin = 'http://127.0.0.1:' + str(port)
         with (root / 'server.log').open('w') as log:
             server = subprocess.Popen([binary, 'serve', '--http=127.0.0.1:' + str(port),
-                                       *flags, '--hooksWatch=false'], stdout=log, stderr=log)
+                                       *flags, '--hooksWatch=false'], stdout=log, stderr=log, env={**os.environ, 'ANNUEL_PREVIEW_TOKEN': 'annuel-preview-test-only'})
             try:
                 for _ in range(100):
                     try:
@@ -108,6 +108,9 @@ def main():
                 search_state = runpy.run_path(str(tenant / 'tests/search_assertions.py'), run_name='__main__')
                 runpy.run_path(str(tenant / 'tests/slug_assertions.py'), init_globals=search_state, run_name='__main__')
                 runpy.run_path(str(tenant / 'tests/accounts_assertions.py'), init_globals=search_state, run_name='__main__')
+                runpy.run_path(str(tenant / 'tests/preview_assertions.py'), init_globals=search_state, run_name='__main__')
+                if os.environ.get('ANNUEL_WEBSITE_TEST') == '1':
+                    runpy.run_path(str(tenant / 'tests/website_assertions.py'), init_globals=search_state, run_name='__main__')
                 if len(sys.argv) > 2:
                     os.environ['ANNUEL_CMS_TEST_LOG'] = str(root / 'cms.log')
                     runpy.run_path(str(tenant / 'tests/cms_assertions.py'), init_globals={**search_state, 'sys': sys}, run_name='__main__')

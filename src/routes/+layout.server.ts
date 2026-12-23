@@ -1,6 +1,4 @@
 import { public_data } from '$lib/server/catalog';
-import { dev } from '$app/environment';
-import { pocketbase } from '$lib/pocketbase';
 import type {
 	GlobalsRecord,
 	ProgramsRecord,
@@ -9,12 +7,13 @@ import type {
 	YearsRecord
 } from '$lib/pocketbase.types';
 
-export async function load() {
+export async function load({ locals }) {
+	const { pocketbase, preview } = locals;
 	const [years, programs, program_types, socials, globals] = await public_data('references', () =>
 		Promise.all([
 			pocketbase.collection('years').getFullList<YearsRecord>({
 				sort: '-id',
-				filter: dev ? '' : 'draft = false',
+				filter: preview ? '' : 'draft = false',
 				fields: 'id,poster,video,accent_color,wall,text,posters_0,posters_1'
 			}),
 			pocketbase
@@ -41,5 +40,16 @@ export async function load() {
 
 	const seed = Math.random();
 
-	return { programs, program_types, program_type_map, program_map, socials, globals, years, seed };
+	return {
+		programs,
+		program_types,
+		program_type_map,
+		program_map,
+		socials,
+		globals,
+		years,
+		seed,
+		preview,
+		preview_banner: locals.preview_banner
+	};
 }

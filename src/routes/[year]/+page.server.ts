@@ -1,8 +1,8 @@
-import { pocketbase } from '$lib/pocketbase';
 import { public_data } from '$lib/server/catalog';
 import type { ProjectsRecord, StudentsRecord, SponsorsRecord } from '$lib/pocketbase.types';
 
-export async function load({ params }) {
+export async function load({ params, locals }) {
+	const { pocketbase } = locals;
 	const year = params.year;
 	return public_data('home:' + year, async () => {
 		const [projects, students, sponsors] = await Promise.all([

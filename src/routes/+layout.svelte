@@ -21,6 +21,17 @@
 </script>
 
 <Seo />
+{#if data.preview_banner}
+	<aside
+		class="bg-black px-4 py-2 text-center text-sm text-white"
+		aria-label="Site de prévisualisation"
+	>
+		Ce site est une prévisualisation. Le site officiel est
+		<a class="underline underline-offset-2" href="https://annuel-design.uqam.ca"
+			>annuel-design.uqam.ca</a
+		>.
+	</aside>
+{/if}
 <a
 	href="#main-content"
 	class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:bg-background focus:p-3 focus:underline"

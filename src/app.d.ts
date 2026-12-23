@@ -12,10 +12,15 @@ declare global {
 	namespace App {
 		// interface Error {}
 		interface Locals {
+			preview: boolean;
+			preview_banner: boolean;
+			pocketbase: import('pocketbase').default;
 			background: string;
 			foreground_white: boolean;
 		}
 		interface PageData {
+			preview: boolean;
+			preview_banner: boolean;
 			programs: ProgramsRecord[];
 			program_types: ProgramTypesRecord[];
 			program_map: Map<string, ProgramsRecord>;

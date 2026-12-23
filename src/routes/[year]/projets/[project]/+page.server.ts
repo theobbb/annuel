@@ -1,4 +1,3 @@
-import { pocketbase } from '$lib/pocketbase';
 import type { ProjectsRecord, StudentsRecord } from '$lib/pocketbase.types';
 import { route_record } from '$lib/server/route-record';
 import { compact_project } from '$lib/server/catalog';
@@ -19,6 +18,7 @@ export type ProjectsRecordExpanded = ProjectsRecord & {
 };
 
 export async function load({ params, locals, url }) {
+	const { pocketbase } = locals;
 	const related = 'expand.students.expand.projects(students)';
 	const fields = [
 		'id,slug,name,description,students,background,foreground_white,thumbnail,files,meta_files,teacher,session,class',

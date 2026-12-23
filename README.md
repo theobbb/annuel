@@ -1,5 +1,44 @@
 # sv
 
+## Preview website
+
+The same SvelteKit deployment serves two modes, selected by the request hostname:
+
+- `annuel-design.uqam.ca`: published years only, normal public caching and SEO.
+- `annuel.3xw.ca`: all years, with a small link to the official website in the root
+  layout. Preview pages, search, counts, archives and related records use the same
+  components and URLs. This domain is intentionally readable by anyone.
+- Development: the same unpublished-year access, without the banner.
+
+Preview reads bypass server caches and send `Cache-Control: private, no-store`.
+All preview responses carry `X-Robots-Tag: noindex, nofollow`; HTML also declares
+`noindex`. Preview has no sitemap. Its `robots.txt` allows crawling so search
+engines can read the noindex headers. Public canonical URLs continue to point to
+`https://annuel-design.uqam.ca`. Existing legacy draft copies stay hidden.
+
+Deploy `1797422409_annuel_preview_reads.js`, `annuel-preview.pb.js`, and the updated
+`annuel-search-v3.js` in PocketBase before deploying the website. Set the same
+non-empty, private `ANNUEL_PREVIEW_TOKEN` in **both** the website's runtime
+configuration and PocketBase's runtime configuration in Coolify. Local development
+also needs this variable in `.env`, matching the PocketBase instance it uses.
+Never prefix this credential with `PUBLIC_`. No editor/superuser credentials are
+needed: this credential grants content reads only, with no write permissions or
+access to account/edition collections. Without the website credential, preview
+returns a non-indexable 503; normal published browsing stays available.
+
+Keep both domains routed to the same app. Leave adapter-node's `ORIGIN` unset so
+SvelteKit can use each request's actual hostname; configure trusted forwarded
+headers only if the reverse proxy requires them. No second deployment is needed.
+
+The disposable integration suite can build and test both hostnames and dev mode:
+
+```sh
+ANNUEL_WEBSITE_TEST=1 python3 pocketbase/tests/search_test.py /path/to/pocketbase
+```
+
+This builds the local website with the temporary API URL for the test. Run
+`npm run build` afterward to restore a build using your normal environment.
+
 ## Global search
 
 The shared header opens a native modal search drawer from any page. Desktop uses a side panel; small screens use the full viewport. The drawer uses native HTML root scrolling while the background page stays fixed at its saved position. There is no nested vertical scroll container. Escape, the close button, and the backdrop close the drawer. Browser Back closes it, and returning from a result restores the query, pagination, and results scroll position.
@@ -20,7 +59,7 @@ Deploy the new migration together with `annuel-slugs.pb.js`, `annuel-slugs-v1.js
 
 Opening the lightbox adds one shallow history entry. Changing media replaces that entry while retaining `?media=…`; browser Back and the close button return to the underlying project. Direct media URLs establish the same return entry after hydration. Media changes do not fetch page data.
 
-Public reference data, year summaries, homepage lists and collection catalogs share a bounded, per-process memory cache (64 entries, 30 seconds after each successful load). Concurrent requests share the same load, errors are retried, and development bypasses the cache. CMS changes can take up to 30 seconds to appear in these lists in production. Detail pages and search requests remain uncached. Nothing is written to the filesystem.
+Public reference data, year summaries, homepage lists and collection catalogs share a bounded, per-process memory cache (64 entries, 30 seconds after each successful load). Concurrent requests share the same load, errors are retried, and preview/development bypass the cache. CMS changes can take up to 30 seconds to appear in these lists in production. Detail pages and search requests remain uncached. Nothing is written to the filesystem.
 
 Homepage project lists fetch only titles and IDs. Collection and related-project cards keep at most four preview images with minimal contributor fields; full media metadata is fetched only on project detail pages. Independent detail requests run in parallel, and year counts request one ID rather than full records. Videos initialize HLS when they approach the viewport.
 
