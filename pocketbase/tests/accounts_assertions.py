@@ -7,6 +7,8 @@ def records(collection, auth=None, **params):
     return call(api + collection + '/records?' + urllib.parse.urlencode(params), token=auth)['items']
 
 def create(collection, data, auth=None, expected=200):
+    if collection == 'projects' and expected == 200:
+        return create_project(data, auth)
     return call(api + collection + '/records', data, auth, expected=expected)
 
 def patch(collection, record, data, auth=None, expected=200):
@@ -148,16 +150,35 @@ def multipart(path, parts, auth, method='POST', expected=200):
     return result
 media = multipart(api + 'projects/records', [('name', 'Media project'), ('files', '[]'), ('files', ('one.png', png)), ('files', ('two.png', png)), ('meta_files', '[{"caption":"one"},{"caption":"two"}]')], alice)
 assert len(media['files']) == 2
+# File-field validation applies to both verified editors and student accounts.
+for auth in [token, alice]:
+    missing = create('projects', {'name': 'Empty project', 'year': '2031', 'students': [profile_a['id']]}, auth, 400)
+    assert missing['data']['files']['code'] == 'validation_required'
+    thumbnail_only = multipart(api + 'projects/records', [('name', 'Thumbnail only'), ('year', '2031'), ('students', profile_a['id']), ('thumbnail', ('thumb.png', png))], auth, expected=400)
+    assert thumbnail_only['data']['files']['code'] == 'validation_required'
+    rejected = patch('projects', media['id'], {'files': []}, auth, 400)
+    assert rejected['data']['files']['code'] == 'validation_required'
+    assert call(api + 'projects/records/' + media['id'], token=alice)['files'] == media['files']
 files = media['files']
 media = multipart(api + 'projects/records/' + media['id'], [('files', json.dumps([files[1], files[0]])), ('files', ('three.png', png)), ('meta_files', '[{"caption":"two"},{"caption":"one"},{"caption":"three"}]')], alice, 'PATCH')
 assert media['files'][:2] == [files[1], files[0]] and len(media['files']) == 3, media
 media = multipart(api + 'projects/records/' + media['id'], [('files', json.dumps([media['files'][2]])), ('meta_files', '[{"caption":"three"}]')], alice, 'PATCH')
 assert len(media['files']) == 1 and media['meta_files'] == [{'caption': 'three'}]
+rejected = patch('projects', media['id'], {'files-': media['files']}, alice, 400)
+assert rejected['data']['files']['code'] == 'validation_required'
+assert call(api + 'projects/records/' + media['id'], token=alice)['files'] == media['files']
+# Untouched historical empty projects survive the migration, but must gain media before editing.
+legacy_empty = records('projects', token, filter='draft=true && name="Secretproject"')[0]
+assert legacy_empty['files'] == []
+rejected = patch('projects', legacy_empty['id'], {'description': 'Needs media'}, token, 400)
+assert rejected['data']['files']['code'] == 'validation_required'
+print('PASS required project files reject empty/thumbnail-only creates and final-file removal, without changing legacy records')
 call(api + 'projects/records/' + media['id'], token=alice, method='DELETE', expected=204)
 print('PASS multipart uploads, file retention, reordering, additions, removals and aligned metadata')
 
 call('/api/annuel/student-schema', expected=401)
 schema = call('/api/annuel/student-schema', token=alice)
+assert next(field for collection in schema['collections'] if collection['name'] == 'projects' for field in collection['fields'] if field['name'] == 'files')['required'] is True
 assert {c['name'] for c in schema['collections']} == {'students', 'projects', 'programs', 'program_types'}
 student_fields = {f['name'] for c in schema['collections'] if c['name'] == 'students' for f in c['fields']}
 assert not {'headshot', 'owner', 'description', 'pronouns'} & student_fields

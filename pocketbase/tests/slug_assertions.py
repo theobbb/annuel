@@ -23,7 +23,7 @@ print('PASS slug backfill, French accents, ligatures, apostrophes, uniqueness an
 
 created = []
 def add(collection, data):
-    record = call('/api/collections/' + collection + '/records', data, token, 'POST')
+    record = create_project(data, token) if collection == 'projects' else call('/api/collections/' + collection + '/records', data, token, 'POST')
     created.append((collection, record['id']))
     return record
 try:

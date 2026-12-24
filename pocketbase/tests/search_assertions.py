@@ -2,6 +2,7 @@
 
 import json, urllib.request, urllib.error, urllib.parse
 import os
+from media_requests import create_project as upload_project
 BASE = os.environ['ANNUEL_SEARCH_TEST_URL']
 
 def call(path, data=None, token=None, method=None, expected=200):
@@ -19,6 +20,9 @@ def call(path, data=None, token=None, method=None, expected=200):
     result = json.loads(raw) if raw else None
     assert status == expected, (status, path, result)
     return result
+
+def create_project(data, auth):
+    return upload_project(BASE, data, auth)
 
 def search(q, page=1, **filters):
     return call('/api/annuel/search?' + urllib.parse.urlencode({'q': q, 'page': page, **filters}))

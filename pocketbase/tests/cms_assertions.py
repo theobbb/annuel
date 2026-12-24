@@ -139,7 +139,34 @@ with logpath.open('w') as log:
         assert [field['value'] for field in Controls(html).named('social_name')] == ['GitHub', 'Portfolio']
         html, _ = page('/public/2033/student/profile?/save', {'first_name': 'BrowserUpdated', 'last_name': 'Student', 'social_name': ['Portfolio'], 'social_url': ['https://example.com/updated']})
         assert [field['value'] for field in Controls(html).named('social_url')] == ['https://example.com/updated']
-        html, final = page('/public/2033/student/projects/new?/save', {'name': 'Browser project', 'description': '# Header\n\n**Direct record**', 'session_year': '2021', 'session_term': '0'})
+        # Real CMS multipart actions, including replacement and file metadata.
+        import base64
+        pixel = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk1sAAAAASUVORK5CYII=')
+        def upload(path, fields, files, expected=200):
+            boundary = 'annuel-cms-upload-4928'
+            body = bytearray()
+            if '/projects/' in path:
+                fields = [*fields, ('session_year', '2027'), ('session_term', '2')]
+            for name, value in fields:
+                body.extend(('--' + boundary + '\r\nContent-Disposition: form-data; name="' + name + '"\r\n\r\n' + str(value) + '\r\n').encode())
+            for name, filename in files:
+                body.extend(('--' + boundary + '\r\nContent-Disposition: form-data; name="' + name + '"; filename="' + filename + '"\r\nContent-Type: image/png\r\n\r\n').encode())
+                body.extend(pixel + b'\r\n')
+            body.extend(('--' + boundary + '--\r\n').encode())
+            req = urllib.request.Request(cms_base + path, data=body, headers={'Host': cms_host, 'X-Forwarded-Proto': 'http', 'Origin': cms_origin, 'Accept': 'text/html', 'Content-Type': 'multipart/form-data; boundary=' + boundary})
+            try:
+                with browser.open(req, timeout=20) as response:
+                    status, html, final = response.status, response.read().decode(), response.url
+            except urllib.error.HTTPError as cause:
+                status, html, final = cause.code, cause.read().decode(), cause.url
+            assert status == expected, (status, html[-3000:])
+            if expected == 200: assert 'enregistré' in html, html[-3000:]
+            return html, final
+        html, _ = page('/public/2033/student/projects/new?/save', {'name': 'Empty project', 'session_year': '2021', 'session_term': '0'}, expected=400)
+        assert 'files:' in html
+        html, _ = upload('/public/2033/student/projects/new?/save', [('name', 'Thumbnail only')], [('thumbnail', 'thumb.png')], expected=400)
+        assert 'files:' in html
+        html, final = upload('/public/2033/student/projects/new?/save', [('name', 'Browser project'), ('description', '# Header\n\n**Direct record**')], [('files', 'initial.png')])
         assert 'Projet enregistré' in html and '/projects/new' not in final, (final, html[:500])
         project_path = urllib.parse.urlparse(final).path
         assert project_path.startswith('/public/2033/student/projects/')
@@ -152,26 +179,7 @@ with logpath.open('w') as log:
         for bad_year, bad_term in [('202', '0'), ('20277', '0'), ('2021.5', '1'), ('2021', '3'), ('2021', 'Automne')]:
             page(project_path + '?/save', {'name': 'Invalid session', 'session_year': bad_year, 'session_term': bad_term}, expected=400)
 
-        # Real CMS multipart actions, including replacement and file metadata.
-        import base64
-        pixel = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk1sAAAAASUVORK5CYII=')
-        def upload(path, fields, files):
-            boundary = 'annuel-cms-upload-4928'
-            body = bytearray()
-            if '/projects/' in path:
-                fields = [*fields, ('session_year', '2027'), ('session_term', '2')]
-            for name, value in fields:
-                body.extend(('--' + boundary + '\r\nContent-Disposition: form-data; name="' + name + '"\r\n\r\n' + str(value) + '\r\n').encode())
-            for name, filename in files:
-                body.extend(('--' + boundary + '\r\nContent-Disposition: form-data; name="' + name + '"; filename="' + filename + '"\r\nContent-Type: image/png\r\n\r\n').encode())
-                body.extend(pixel + b'\r\n')
-            body.extend(('--' + boundary + '--\r\n').encode())
-            req = urllib.request.Request(cms_base + path, data=body, headers={'Host': cms_host, 'X-Forwarded-Proto': 'http', 'Origin': cms_origin, 'Accept': 'text/html', 'Content-Type': 'multipart/form-data; boundary=' + boundary})
-            with browser.open(req, timeout=20) as response:
-                assert response.status == 200
-                html = response.read().decode()
-                assert 'enregistré' in html, html[-3000:]
-        upload(project_path + '?/save', [('name', 'Browser project'), ('meta_files', '[{"caption":"First","col_start":1,"col_span":2},{"caption":"Second","col_start":3,"col_span":3}]')], [('files', 'one.png'), ('files', 'two.png')])
+        upload(project_path + '?/save', [('name', 'Browser project'), ('files', '[]'), ('meta_files', '[{"caption":"First","col_start":1,"col_span":2},{"caption":"Second","col_start":3,"col_span":3}]')], [('files', 'one.png'), ('files', 'two.png')])
         browser_token = call('/api/collections/student_accounts/auth-with-password', {'identity': 'browser@example.invalid', 'password': 'eight888'})['token']
         project_id = project_path.split('/')[-1]
         saved = call('/api/collections/projects/records/' + project_id, token=browser_token)
@@ -204,7 +212,7 @@ with logpath.open('w') as log:
         call('/api/annuel/register', {'token': '2033', 'email': 'sort-other@example.invalid', 'password': 'eight888', 'passwordConfirm': 'eight888'}, expected=204)
         other_auth = call('/api/collections/student_accounts/auth-with-password', {'identity': 'sort-other@example.invalid', 'password': 'eight888'})
         other_profile_id = call('/api/annuel/claim', {'create_missing': True, 'first_name': 'Other', 'last_name': 'Creator'}, other_auth['token'])['id']
-        shared_project = call('/api/collections/projects/records', {'name': 'Credited project', 'year': '2033', 'students': [main_profile['id'], other_profile_id], 'session': '27.0'}, other_auth['token'])
+        shared_project = create_project({'name': 'Credited project', 'year': '2033', 'students': [main_profile['id'], other_profile_id], 'session': '27.0'}, other_auth['token'])
         other_sort = call('/api/collections/students/records/' + other_profile_id, token=other_auth['token'])['sort_projects']
         call('/api/collections/students/records/' + main_profile['id'], {'sort_projects': [shared_project['id'], project_id]}, browser_token, 'PATCH')
         html, _ = page('/public/2033/student')

@@ -336,3 +336,15 @@ registration switches unchanged. Importing a legacy year creates its private
 edition settings with registration closed. Admins can then enable registration.
 Unclaimed profiles remain creditable and appear publicly when their year is
 published; neither an account nor a claim is required for public display.
+
+## Required project media
+
+Deploy `1797422412_annuel_required_project_media.js` to require at least one file
+in `projects.files`. PocketBase enforces the same field validation for admin CMS,
+student CMS, and direct API saves. The optional `thumbnail` field does not satisfy
+this requirement, and removing the last media file is rejected. No matching
+client-side rule is needed; the CMS displays PocketBase's validation error.
+
+Existing empty projects keep their IDs and content. They must receive a media
+file before their next successful save. The migration does not add placeholder
+files or change publication.

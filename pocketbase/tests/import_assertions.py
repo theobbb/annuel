@@ -54,7 +54,7 @@ profiles = {student['last_name']: student for student in year_students('2029')}
 alice_auth = signup_unclaimed('claim-alice@example.invalid', '2029')
 assert not any(student.get('owner') == alice_auth['record']['id'] for student in year_students('2029'))
 call('/api/collections/projects/records', {'name': 'Too early'}, alice_auth['token'], expected=400)
-project = call('/api/collections/projects/records', {'name': 'Pre-account credits', 'year': '2029', 'students': [profiles['Alice']['id'], profiles['Bob']['id']]}, token)
+project = create_project({'name': 'Pre-account credits', 'year': '2029', 'students': [profiles['Alice']['id'], profiles['Bob']['id']]}, token)
 call('/api/annuel/claim', {'student_id': profiles['Alice']['id']}, alice_auth['token'])
 claimed = call('/api/collections/students/records/' + profiles['Alice']['id'], token=alice_auth['token'])
 assert claimed['headshot'] == profiles['Alice']['headshot'] and claimed['owner'] == alice_auth['record']['id']
